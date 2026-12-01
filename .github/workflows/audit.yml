@@ -2,9 +2,9 @@ name: audit
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'release/**']
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, 'release/**']
   schedule:
     # New advisories appear without any code change, so check weekly too.
     - cron: '17 5 * * 1'
