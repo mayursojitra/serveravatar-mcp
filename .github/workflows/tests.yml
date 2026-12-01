@@ -2,9 +2,9 @@ name: tests
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'release/**']
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, 'release/**']
 
 # Read-only token: these jobs only check out and test the code.
 permissions:

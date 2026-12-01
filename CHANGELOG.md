@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.3
+
+A security release. It updates dependencies that have published security advisories. There are no new features and no database migrations. To upgrade the Docker image, have `SERVERAVATAR_IMAGE` in `.env` set to `:1.0` or `:1.0.3` and run `docker compose pull && docker compose up -d`. If you installed from source, check out `v1.0.3` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md).
+
+- **Symfony security updates.** These packages are part of the running app. We have not tested whether this app can be attacked through any of these flaws, so upgrade either way.
+    - `symfony/mailer` 7.4.24: someone between the app and the mail server could tamper with a STARTTLS connection so that sign-in is skipped or a rejected message is reported as sent ([CVE-2026-133755](https://symfony.com/cve-2026-133755)), or so that mail goes out unencrypted although TLS was required ([CVE-2026-133751](https://symfony.com/cve-2026-133751); the app does not turn `require_tls` on by itself). In those situations sending now fails with an error.
+    - `symfony/routing` 7.4.24: generated URLs could point to another host ([CVE-2026-133746](https://symfony.com/cve-2026-133746), [CVE-2026-133754](https://symfony.com/cve-2026-133754)).
+    - `symfony/http-kernel` 7.4.25: forwarded headers from a visitor could change generated URLs while an inline fragment was rendered ([CVE-2026-133743](https://symfony.com/cve-2026-133743); the app's own code renders none). It needs a newer `symfony/http-foundation`, so that is updated to 7.4.25 as well.
+- **Development tool update.** `cross-spawn` 7.1.2 fixes three Windows-only injection flaws ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-w3gc-668g-rf8f](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f), [GHSA-m6qr-m48x-3xhh](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh)). ESLint uses it during development; it is not in the Docker image.
+- **Checks on release branches.** The `tests`, `lint`, `audit` and `docker` workflows now also run for `release/**` branches, so a fix to a release line is checked like a change to `main`.
+
 ## 1.0.2
 
 A patch release. Pages now carry a Content-Security-Policy, and the font is served by the app instead of fonts.bunny.net, so no browser request leaves your server. Tools, accounts and the database are unchanged: there are no migrations, and the Docker image upgrades with `docker compose pull && docker compose up -d`. If a page ever looks broken after the upgrade, set `CSP_MODE=report-only` (or `off`) and tell us.
