@@ -3,13 +3,17 @@ name: release-image
 # Builds the Docker image and publishes it to GitHub's container registry (ghcr.io) when a version tag
 # (v1.2.3) is pushed, which is also what creating a release in the GitHub web interface does.
 #
-#   - The tag decides the image tags: 1.2.3 always; 1.2 and latest only for a final release, never for
-#     a pre-release such as v1.0.0-rc.1.
+#   - The tag decides the image tags: 1.2.3 always. 1.2 moves only when this is the highest final
+#     version of the 1.2 line, and latest only when it is the highest final version of all, so a patch for
+#     an older line (a 1.0.4 after 1.1.0) never moves latest backwards. A pre-release such as
+#     v1.0.0-rc.1 moves neither. The highest version is worked out from the repository's tags.
+#     Note: a tag push runs the workflow file as it is AT THAT TAG, so a patch made on an older branch
+#     needs this logic on that branch too.
 #   - The image is smoke tested BEFORE anything is pushed, and the pushed image is tested again from an
 #     empty folder (only docker-compose.yml and .env), which is how a self-hoster uses it.
 #   - Manual run (Actions tab, "Run workflow"): give an existing tag to publish an image for it, or
-#     untick "push" for a dry run. Untick "update_latest" when rebuilding an OLDER version, so that
-#     "latest" and "1.2" are not moved backwards.
+#     untick "push" for a dry run. Untick "update_latest" to never move "1.2" and "latest" (a rebuild
+#     of an older version is already safe, but this is the explicit way to be sure).
 #   - On a pull request that touches the Docker files, both CPU platforms are built without pushing,
 #     so a broken arm64 build shows up before a release, not during one.
 
@@ -28,7 +32,7 @@ on:
         type: boolean
         default: true
       update_latest:
-        description: 'Also move the "1.2" and "latest" tags (untick for an older version)'
+        description: 'Move the "1.2" and "latest" tags when this is the newest version (untick to never move them)'
         required: false
         type: boolean
         default: true
@@ -101,9 +105,23 @@ jobs:
           prerelease="${BASH_REMATCH[4]}"
 
           tags="$image:$version"
-          # Moving tags only for a final release, and not when the manual run says it is an older one.
+          # The moving tags follow the version numbers, not the order of the releases: "1.2" moves only
+          # for the highest final version of that line, and "latest" only for the highest final version
+          # overall. So a 1.0.4 published after 1.1.0 moves "1.0" but never "latest". A pre-release moves
+          # neither. Unticking "update_latest" in a manual run moves neither either.
           if [ -z "$prerelease" ] && [ "$INPUT_LATEST" != "false" ]; then
-            tags="$tags"$'\n'"$image:$major_minor"$'\n'"$image:latest"
+            finals="$(
+              { git ls-remote --tags --refs origin | sed 's|.*refs/tags/||'; echo "$tag"; } |
+                grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -uV
+            )"
+            highest="$(printf '%s\n' "$finals" | tail -n 1)"
+            highest_in_line="$(printf '%s\n' "$finals" | grep -E "^v${major_minor//./\\.}\\." | tail -n 1)"
+            if [ "$tag" = "$highest_in_line" ]; then
+              tags="$tags"$'\n'"$image:$major_minor"
+            fi
+            if [ "$tag" = "$highest" ]; then
+              tags="$tags"$'\n'"$image:latest"
+            fi
           fi
 
           publish=false
