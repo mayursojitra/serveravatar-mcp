@@ -1,0 +1,5 @@
+{
+  "data": [
+    { "output": "Do not run Composer as root\nDB_PASSWORD=fake-output-value\nComposer could not find a composer.json file", "status": "error" }
+  ]
+}

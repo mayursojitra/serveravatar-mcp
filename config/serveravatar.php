@@ -6,10 +6,15 @@ use App\Mcp\Tools\CreateApplicationTool;
 use App\Mcp\Tools\CreateCronjobTool;
 use App\Mcp\Tools\CreateDatabaseTool;
 use App\Mcp\Tools\GetApplicationTool;
+use App\Mcp\Tools\GetGitDeploymentTool;
+use App\Mcp\Tools\GetNodeDeploymentTool;
 use App\Mcp\Tools\GetServerLogsTool;
+use App\Mcp\Tools\GetServerSecurityTool;
+use App\Mcp\Tools\GetServerServicesTool;
 use App\Mcp\Tools\GetServerTool;
 use App\Mcp\Tools\GetServerUsageTool;
 use App\Mcp\Tools\GetSslTool;
+use App\Mcp\Tools\GetStorageDetailsTool;
 use App\Mcp\Tools\InstallSslTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
@@ -109,6 +114,12 @@ return [
         ListCronjobsTool::class,
         ListBackupsTool::class,
         ListSupervisorsTool::class,
+        // Server health and deployments (read only).
+        GetServerServicesTool::class,
+        GetServerSecurityTool::class,
+        GetStorageDetailsTool::class,
+        GetNodeDeploymentTool::class,
+        GetGitDeploymentTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,

@@ -1,0 +1,4 @@
+{
+  "vars": { "{PHP81}": "/usr/bin/php8.1" },
+  "deploymentScript": "composer install --no-dev\nphp artisan migrate --force\nexport API_TOKEN=fake-script-value"
+}

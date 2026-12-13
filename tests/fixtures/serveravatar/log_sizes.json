@@ -1,0 +1,7 @@
+{
+  "sizeType": "MB",
+  "output": {
+    "access.log": { "title": "access.log (Access logs)", "size": "0.004" },
+    "error.log": { "title": "error.log (Error logs)", "size": "12.500" }
+  }
+}
