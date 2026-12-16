@@ -13,7 +13,7 @@ A self-hostable, multi-user web app that exposes a **curated set of ServerAvatar
 - **One ServerAvatar token per user**, strictly per user. Stored encrypted and decrypted only at the moment of an API call. Nothing else is encrypted for later decryption: passwords are hashed (argon2id) and OAuth tokens are managed by Passport.
 - **OAuth 2.1 is the only way in** for AI clients (no long-lived keys). If a client people need cannot do OAuth, that is reconsidered.
 - **Three permission levels** (read, action, full), chosen per connection on the consent screen and changeable afterwards.
-- **A curated set of 24 tools**, one per task with explicit parameters. No `operation` enum tools and no mirror of the whole ServerAvatar API.
+- **A curated set of 29 tools**, one per task with explicit parameters. No `operation` enum tools and no mirror of the whole ServerAvatar API.
 - **No destructive tools in v1.** They may come later behind an explicit confirmation.
 - **Every MCP request is logged** in the app's own database, for users and admins alike.
 - **A user created by an admin, or whose password an admin resets, must choose a new password before doing anything else.** An admin reset also disconnects that user's AI clients.
@@ -44,7 +44,7 @@ A self-hostable, multi-user web app that exposes a **curated set of ServerAvatar
 - FR-12 `/connections` shows a user every AI client they have connected: client name, level, connected date, last used. They can revoke any of them at once (access and refresh tokens die immediately) and change a connection's level without reconnecting. Revokes are logged.
 
 ### Tools *(M4, M5)*
-- FR-13 24 tools (and a `ping`) with JSON schemas, clear descriptions and the right MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
+- FR-13 29 tools (and a `ping`) with JSON schemas, clear descriptions and the right MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
 - FR-14 Tools return trimmed, model-friendly results: only useful fields, pagination handled, large payloads (logs) capped.
 - FR-15 ServerAvatar errors and rate limits become clear tool errors. Retry with backoff on 429, and on 5xx or connection errors for GET only.
 - FR-16 Tools that need an organization id accept it as a parameter, and `list_organizations` is the entry point.

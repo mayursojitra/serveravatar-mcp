@@ -2,10 +2,13 @@
 
 namespace App\Services\ServerAvatar;
 
+use App\Services\ServerAvatar\Exceptions\AuthenticationFailed;
 use App\Services\ServerAvatar\Exceptions\ConnectionFailed;
 use App\Services\ServerAvatar\Exceptions\RequestTimedOut;
 use App\Services\ServerAvatar\Exceptions\ServerAvatarException;
 use App\Services\ServerAvatar\Exceptions\ServerError;
+use App\Support\Redactor;
+use App\Support\Tail;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -263,6 +266,179 @@ final class Client
         $items = isset($list[0]) && array_is_list($list[0]) ? $list[0] : [];
 
         return ['items' => array_map(fn ($i) => is_array($i) ? Trim::loose($i) : [], $items), 'page' => 1, 'last_page' => 1, 'total' => count($items)];
+    }
+
+    // ------------------------------------------------------------ server health and deployments (reads)
+
+    /**
+     * The services a server runs, plus its alert thresholds. The alerts are an extra: if they are refused,
+     * the services are still returned and the gap is noted.
+     *
+     * @return array<string, mixed>
+     */
+    public function serverServices(int $organizationId, int $serverId): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}";
+        $services = $this->get("{$base}/services")['services'] ?? [];
+        $result = ['services' => array_values(array_map(fn ($s) => is_array($s) ? Trim::service($s) : [], is_array($services) ? $services : [])), 'notes' => []];
+
+        $alerts = $this->optional($result['notes'], 'alerts', fn () => Trim::alerts($this->get("{$base}/alert")));
+
+        if ($alerts !== null) {
+            $result['alerts'] = $alerts;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The firewall rules of a server (one page) and its SSH fail2ban settings. Fail2ban is an extra: it is
+     * answered with "not found" when it was never set up, which is noted and does not fail the call.
+     *
+     * @return array<string, mixed>
+     */
+    public function serverSecurity(int $organizationId, int $serverId, int $page = 1): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}";
+        $result = ['firewall_rules' => $this->trimmedPage("{$base}/firewall-rules", 'firewallRules', $page, Trim::firewallRule(...)), 'notes' => []];
+
+        $fail2ban = $this->optional($result['notes'], 'fail2ban', fn () => Trim::fail2ban($this->get("{$base}/fail2ban")['setting'] ?? []));
+
+        if ($fail2ban !== null) {
+            $result['fail2ban'] = $fail2ban;
+        }
+
+        return $result;
+    }
+
+    /**
+     * What the server's disk cleaner is set to clean and, when an application is given, the sizes of its logs.
+     *
+     * @return array<string, mixed>
+     */
+    public function storageDetails(int $organizationId, int $serverId, ?int $applicationId = null): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}";
+        $result = ['disk_cleaner' => Trim::diskCleaner($this->get("{$base}/disk-cleaner")['disk_cleaner'] ?? []), 'notes' => []];
+
+        if ($applicationId !== null) {
+            $logs = $this->optional($result['notes'], 'application log sizes', fn () => Trim::logSizes($this->get("{$base}/applications/{$applicationId}/log-sizes")));
+
+            if ($logs !== null) {
+                $result['application_logs'] = $logs;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * A Node application's deployment settings and, for a server-rendered one, its pm2 process.
+     *
+     * @return array<string, mixed>
+     */
+    public function nodeDeployment(int $organizationId, int $serverId, int $applicationId): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/node-deployment";
+        $result = ['deployment' => Trim::nodeDeployment($this->get($base)['nodeDeployment'] ?? []), 'notes' => []];
+
+        $process = $this->optional($result['notes'], 'pm2 status', fn () => Trim::pm2($this->get("{$base}/pm2-detail")['pm2Detail'] ?? []));
+
+        if ($process !== null) {
+            $result['pm2'] = $process;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The end of one pm2 log of a Node application. ServerAvatar's path for this one has no organization in it.
+     *
+     * @return array<string, mixed>
+     */
+    public function pm2Log(int $serverId, int $applicationId, string $file, int $lines, int $maxBytes): array
+    {
+        $data = $this->postRead("/servers/{$serverId}/applications/{$applicationId}/node-deployment/pm2-log", [
+            'file' => $file,
+            'selectTailLines' => true,
+            'numberOfTailLines' => $lines,
+        ]);
+
+        $tail = Tail::lines((string) ($data['output'] ?? ''), $lines, $maxBytes);
+
+        return [
+            'file' => $file,
+            'total_lines' => $tail['total_lines'],
+            'returned_lines' => $tail['returned_lines'],
+            'truncated' => $tail['truncated'],
+            'output' => Redactor::redactText($tail['text']),
+        ];
+    }
+
+    /**
+     * An application's git deployment history (one page) and its deployment script. The script is an extra.
+     *
+     * @return array<string, mixed>
+     */
+    public function gitDeployment(int $organizationId, int $serverId, int $applicationId, int $page = 1): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/git";
+        $result = ['commits' => $this->trimmedPage("{$base}/commit-record", 'gitCommits', $page, Trim::gitCommit(...)), 'notes' => []];
+
+        $script = $this->optional($result['notes'], 'deployment script', function () use ($base): array {
+            $text = (string) ($this->get("{$base}/script")['deploymentScript'] ?? '');
+            $tail = Tail::lines($text, 300, 10_000);
+
+            return ['text' => Redactor::redactText($tail['text']), 'truncated' => $tail['truncated']];
+        });
+
+        if ($script !== null) {
+            $result['deployment_script'] = $script;
+        }
+
+        return $result;
+    }
+
+    /**
+     * What one run of a deployment script printed (its id is the script_id of a deployment record). Output is
+     * redacted like a log and capped.
+     *
+     * @return array<string, mixed>
+     */
+    public function gitScriptOutput(int $organizationId, int $serverId, int $applicationId, int $scriptId, int $maxBytes): array
+    {
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/git/deployment-script/{$scriptId}/output");
+        $runs = [];
+
+        foreach (array_slice(array_values(is_array($data['data'] ?? null) ? $data['data'] : []), 0, 5) as $run) {
+            if (! is_array($run)) {
+                continue;
+            }
+
+            $tail = Tail::lines((string) ($run['output'] ?? ''), 200, intdiv($maxBytes, 2));
+            $runs[] = ['status' => $run['status'] ?? null, 'truncated' => $tail['truncated'], 'output' => Redactor::redactText($tail['text'])];
+        }
+
+        return ['script_id' => $scriptId, 'runs' => $runs];
+    }
+
+    /**
+     * Runs one extra section of a combined answer. A refusal or a missing record is noted and the rest is
+     * still returned, but a rejected token is not hidden: it must reach the token page.
+     *
+     * @param  list<string>  $notes
+     */
+    private function optional(array &$notes, string $label, callable $load): mixed
+    {
+        try {
+            return $load();
+        } catch (AuthenticationFailed $e) {
+            throw $e;
+        } catch (ServerAvatarException $e) {
+            $notes[] = "{$label} is not available: ".$e->getMessage();
+
+            return null;
+        }
     }
 
     // ------------------------------------------------------------ changes (nothing here is repeated after an error)
