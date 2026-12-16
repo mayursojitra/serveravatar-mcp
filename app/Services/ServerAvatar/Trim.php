@@ -225,6 +225,140 @@ final class Trim
     }
 
     /**
+     * A service the server runs (nginx, mariadb, postfix...), with its state and resource use as ServerAvatar reports them.
+     *
+     * @return array<string, mixed>
+     */
+    public static function service(array $service): array
+    {
+        $usage = is_array($service['resourceUsage'] ?? null) ? $service['resourceUsage'] : [];
+
+        return array_filter([
+            'name' => isset($service['name']) ? (string) $service['name'] : null,
+            'running' => array_key_exists('status', $service) ? (bool) $service['status'] : null,
+            'ram' => $usage['ram'] ?? null,
+            'cpu' => $usage['cpu'] ?? null,
+        ], fn ($v) => $v !== null);
+    }
+
+    /**
+     * The thresholds a server alerts at, and its 5 and 15 minute load.
+     *
+     * @return array<string, mixed>
+     */
+    public static function alerts(array $alerts): array
+    {
+        return self::only($alerts, ['server_load', 'memory_usage', 'disk_usage', 'server_load_five_minute', 'server_load_fifteen_minute']);
+    }
+
+    /** @return array<string, mixed> */
+    public static function firewallRule(array $rule): array
+    {
+        $trimmed = self::only($rule, ['id', 'start_port', 'end_port', 'protocol', 'traffic', 'ip', 'description', 'created_at']);
+
+        if (isset($trimmed['description']) && is_string($trimmed['description'])) {
+            $trimmed['description'] = self::text($trimmed['description'], 200);
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * The SSH fail2ban settings of a server.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fail2ban(array $setting): array
+    {
+        return self::only($setting, ['id', 'ban_time', 'find_time', 'max_retry']);
+    }
+
+    /**
+     * What the disk cleaner is set to clean.
+     *
+     * @return array<string, mixed>
+     */
+    public static function diskCleaner(array $cleaner): array
+    {
+        return self::booleans(self::only($cleaner, ['auto_clean', 'tmp', 'access_log', 'error_log', 'logs', 'journal_logs']), ['auto_clean', 'tmp', 'access_log', 'error_log', 'logs', 'journal_logs']);
+    }
+
+    /**
+     * The sizes of an application's log files.
+     *
+     * @return array{size_type: mixed, files: list<array<string, mixed>>}
+     */
+    public static function logSizes(array $data): array
+    {
+        $files = [];
+
+        foreach (is_array($data['output'] ?? null) ? $data['output'] : [] as $name => $info) {
+            if (is_string($name) && is_array($info)) {
+                $files[] = ['file' => $name, 'title' => self::text((string) ($info['title'] ?? $name), 120), 'size' => $info['size'] ?? null];
+            }
+        }
+
+        return ['size_type' => $data['sizeType'] ?? null, 'files' => $files];
+    }
+
+    /**
+     * A Node application's deployment settings. Environment variables are reported by NAME only: their
+     * values are secrets. The build and start commands are redacted like any command.
+     *
+     * @return array<string, mixed>
+     */
+    public static function nodeDeployment(array $node): array
+    {
+        $trimmed = self::only($node, ['id', 'application_id', 'rendering', 'build_command', 'after_build_command', 'start_app_command', 'port', 'updated_at']);
+
+        foreach (['build_command', 'after_build_command', 'start_app_command'] as $command) {
+            if (isset($trimmed[$command]) && is_string($trimmed[$command])) {
+                $trimmed[$command] = self::text($trimmed[$command], 500);
+            }
+        }
+
+        $names = [];
+        foreach (is_array($node['environment_variable'] ?? null) ? $node['environment_variable'] : [] as $variable) {
+            if (is_array($variable) && isset($variable['variable_name']) && is_string($variable['variable_name'])) {
+                $names[] = $variable['variable_name'];
+            }
+        }
+        $trimmed['environment_variables'] = $names;
+
+        return $trimmed;
+    }
+
+    /** @return array<string, mixed> */
+    public static function pm2(array $detail): array
+    {
+        return self::only($detail, ['pid', 'name', 'status', 'memory', 'cpu', 'uptime']);
+    }
+
+    /**
+     * One git deployment (webhook) record. The committer's name is kept, the email is not.
+     *
+     * @return array<string, mixed>
+     */
+    public static function gitCommit(array $commit): array
+    {
+        $trimmed = self::only($commit, ['id', 'branch', 'committer_name', 'pushed_at']);
+
+        if (isset($commit['commit_message']) && is_string($commit['commit_message'])) {
+            $trimmed['commit_message'] = self::text($commit['commit_message'], 200);
+        }
+
+        if (isset($commit['scriptId'])) {
+            $trimmed['script_id'] = $commit['scriptId'];
+        }
+
+        if (isset($commit['scriptStatus'])) {
+            $trimmed['script_status'] = $commit['scriptStatus'];
+        }
+
+        return $trimmed;
+    }
+
+    /**
      * @param  list<string>  $keys
      * @return array<string, mixed>
      */

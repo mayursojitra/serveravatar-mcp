@@ -300,8 +300,8 @@ it('goes from registration to a working tool call with a really issued token', f
         ->assertOk()
         ->assertJsonPath('result.serverInfo.name', 'ServerAvatar');
 
-    // ping, the 16 read tools (15 ServerAvatar reads and list_application_types), and the 2 tools that need the action level (the 6 full-level tools are hidden).
-    expect(flow()->toolNames($token))->toContain('ping', 'list_organizations', 'restart_server', 'control_supervisor')->not->toContain('create_cronjob')->toHaveCount(19);
+    // ping, the 21 read tools (20 ServerAvatar reads and list_application_types), and the 2 tools that need the action level (the 6 full-level tools are hidden).
+    expect(flow()->toolNames($token))->toContain('ping', 'list_organizations', 'restart_server', 'control_supervisor')->not->toContain('create_cronjob')->toHaveCount(24);
 
     $call = flow()->rpc($token, 'tools/call', ['name' => 'ping', 'arguments' => (object) []]);
     $call->assertOk();

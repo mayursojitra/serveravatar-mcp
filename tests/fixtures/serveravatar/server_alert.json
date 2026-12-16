@@ -1,0 +1,10 @@
+{
+  "server_load": 100,
+  "memory_usage": 80,
+  "disk_usage": 90,
+  "server_load_five_minute": 1.3,
+  "server_load_fifteen_minute": 1.1,
+  "id": 99,
+  "server_id": 1001,
+  "notify_email": "fake-alert-recipient@example.test"
+}

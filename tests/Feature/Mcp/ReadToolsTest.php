@@ -7,7 +7,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 
-// The 15 read tools, called through /mcp with a really issued token and a faked ServerAvatar.
+// The read tools, called through /mcp with a really issued token and a faked ServerAvatar.
 
 const O = 7001;
 const S = 7002;
@@ -36,6 +36,11 @@ function toolCases(): array
         'list_system_users' => ['list_system_users', $s, ['*/system-users*' => 'system_users_paginated'], 'items'],
         'list_backups' => ['list_backups', $o, ['*/backups*' => 'error_forbidden'], 'items'],
         'list_supervisors' => ['list_supervisors', $a, ['*/supervisors*' => 'supervisors_assumed_shape'], 'items'],
+        'get_server_services' => ['get_server_services', $s, ['*/services' => 'server_services', '*/alert' => 'server_alert'], 'services'],
+        'get_server_security' => ['get_server_security', $s, ['*/firewall-rules*' => 'firewall_rules_paginated', '*/fail2ban' => 'fail2ban_ssh'], 'firewall_rules'],
+        'get_storage_details' => ['get_storage_details', $s, ['*/disk-cleaner' => 'disk_cleaner'], 'disk_cleaner'],
+        'get_node_deployment' => ['get_node_deployment', $a, ['*/pm2-detail' => 'pm2_detail', '*/node-deployment' => 'node_deployment'], 'deployment'],
+        'get_git_deployment' => ['get_git_deployment', $a, ['*/commit-record*' => 'git_commits_paginated', '*/git/script' => 'git_script'], 'commits'],
     ];
 }
 
@@ -47,7 +52,7 @@ function fakeServerAvatar(array $stubs): void
 
 // ---------------------------------------------------------------- listing and annotations
 
-it('lists all fifteen read tools, plus the local list_application_types, at the read level', function () {
+it('lists every read tool, plus the local list_application_types, at the read level', function () {
     $tools = collect(flow()->rpc(connectedAccess(), 'tools/list')->json('result.tools'))->keyBy('name');
 
     expect($tools->keys()->diff(['ping', 'list_application_types'])->sort()->values()->all())->toBe(collect(toolCases())->keys()->sort()->values()->all());
@@ -482,7 +487,7 @@ it('uses each user\'s own token and nobody else\'s', function () {
 it('never returns an access-granting field from any tool', function () {
     $access = connectedAccess();
     $forbiddenKeys = ['members', 'email', 'key', 'extra_conf', 'object_cache_pro_license_key', 'phpmyadmin_url', 'filemanager_url', 'phpmyadmin_slug', 'sa_phpmyadmin_slug', 'filemanager_slug', 'sa_filemanager_slug', 'open_basedir', 'disabled_functions', 'root_password_authentication', 'permit_root_login', 'pma_auto_login', 'gitDeployment'];
-    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test'];
+    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test'];
 
     foreach (toolCases() as [$name, $arguments, $stubs]) {
         if ($name === 'list_backups') {
