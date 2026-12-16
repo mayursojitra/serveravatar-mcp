@@ -68,7 +68,8 @@ it('shows the firewall rules a page at a time with the next page, redacts secret
         ->and($data['firewall_rules']['next_page'])->toBe(2)
         ->and($data['fail2ban'])->toBe(['id' => 22, 'ban_time' => '10m', 'find_time' => '10m', 'max_retry' => 5]);
 
-    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'firewall-rules') && $r['pagination'] === '1' && $r['page'] === '1');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'firewall-rules')
+        && str_contains($r->url(), 'pagination=1') && str_contains($r->url(), 'page=1'));
 });
 
 it('asks for the page it was given', function () {
@@ -76,7 +77,7 @@ it('asks for the page it was given', function () {
 
     toolData(callTool(connectedAccess(), 'get_server_security', healthIds() + ['page' => 2]));
 
-    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'firewall-rules') && $r['page'] === '2');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'firewall-rules') && str_contains($r->url(), 'page=2'));
 });
 
 it('still shows the firewall rules when fail2ban was never set up', function () {
