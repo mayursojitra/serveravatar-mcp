@@ -1,0 +1,12 @@
+{
+    "response": {
+        "status": "success",
+        "summary": {
+            "total": 5,
+            "active": 4,
+            "inactive": 1,
+            "updates_available": 2,
+            "license_key": "fake-license-value"
+        }
+    }
+}

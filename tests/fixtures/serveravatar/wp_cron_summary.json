@@ -1,0 +1,10 @@
+{
+    "response": {
+        "status": "success",
+        "summary": {
+            "total_events": 12,
+            "overdue": 0,
+            "next_run": "2026-12-17 10:00:00"
+        }
+    }
+}

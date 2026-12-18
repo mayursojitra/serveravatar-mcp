@@ -1,0 +1,22 @@
+{
+    "message": "WordPress plugins list fetched successfully.",
+    "plugins": [
+        {
+            "name": "redis-cache",
+            "title": "Redis Object Cache",
+            "status": "active",
+            "update": false,
+            "version": "2.8.0",
+            "update_version": ""
+        },
+        {
+            "name": "wordfence",
+            "title": "Wordfence Security",
+            "status": "inactive",
+            "update": true,
+            "version": "8.0.1",
+            "update_version": "8.0.2"
+        }
+    ],
+    "status": "success"
+}

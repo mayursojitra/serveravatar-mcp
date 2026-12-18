@@ -29,15 +29,18 @@ final class Client
 {
     private const MAX_RETRY_AFTER_SECONDS = 5;
 
+    /** More plugins or themes than this on one site is unusual; the rest is counted, not listed. */
+    private const WORDPRESS_LIST_LIMIT = 200;
+
     public function __construct(
         private readonly string $token,
         private readonly ?string $baseUrl = null,
     ) {}
 
     /** @return array<string, mixed> */
-    public function get(string $path, array $query = []): array
+    public function get(string $path, array $query = [], ?int $timeout = null): array
     {
-        return $this->send('GET', $path, ['query' => $query], reads: true);
+        return $this->send('GET', $path, ['query' => $query], reads: true, timeout: $timeout);
     }
 
     /**
@@ -439,6 +442,119 @@ final class Client
 
             return null;
         }
+    }
+
+    // ------------------------------------------------------------ WordPress Toolkit (reads)
+
+    /**
+     * What the WordPress Toolkit says about a WordPress application. The overview is the main answer; the counts of
+     * users, themes, plugins and cron events, the debug switches and the general settings are extras, each noted
+     * when ServerAvatar does not give it. The Toolkit is a paid add-on: without it ServerAvatar's own message is the error.
+     *
+     * @return array<string, mixed>
+     */
+    public function wordpressStatus(int $organizationId, int $serverId, int $applicationId): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/wordpress-toolkit";
+        $summary = $this->wordpressPart($this->get("{$base}/summary"), 'response.summary');
+        $result = ['site' => Trim::wordpressSummary($summary), 'notes' => []];
+
+        foreach (['users' => ['user/summary', false], 'themes' => ['theme/summary', true], 'plugins' => ['plugin/summary', true], 'cron' => ['cron/summary', true]] as $label => [$path, $allowText]) {
+            $figures = $this->optional($result['notes'], "{$label} overview", function () use ($base, $path, $allowText): array {
+                $data = $this->get("{$base}/{$path}");
+                $part = data_get($data, 'response.summary');
+                $part = is_array($part) ? $part : data_get($data, 'summary');
+
+                return Trim::wordpressFigures(is_array($part) ? $part : $this->wordpressPart($data, 'response'), $allowText);
+            });
+
+            if ($figures !== null && $figures !== []) {
+                $result[$label] = $figures;
+            }
+        }
+
+        $debug = $this->optional($result['notes'], 'debug settings', fn () => Trim::wordpressDebug($this->wordpressPart($this->get("{$base}/debug/info"), 'debug_info')));
+
+        if ($debug !== null) {
+            $result['debug'] = $debug;
+        }
+
+        $settings = $this->optional($result['notes'], 'site settings', fn () => Trim::wordpressSettings($this->wordpressPart($this->get("{$base}/site-settings"), 'response')));
+
+        if ($settings !== null) {
+            $result['settings'] = $settings;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The plugins or themes installed in a WordPress application.
+     *
+     * @param  'plugins'|'themes'  $kind
+     * @return array<string, mixed>
+     */
+    public function wordpressExtensions(int $organizationId, int $serverId, int $applicationId, string $kind): array
+    {
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/wordpress-toolkit/{$kind}/list");
+        $items = $this->wordpressPart($data, $kind);
+        $total = count($items);
+
+        return [
+            'kind' => $kind,
+            'total' => $total,
+            'items' => array_map(fn ($i) => is_array($i) ? Trim::wordpressExtension($i) : [], array_slice(array_values($items), 0, self::WORDPRESS_LIST_LIMIT)),
+            'truncated' => $total > self::WORDPRESS_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * ServerAvatar compares the installed WordPress core files with the official checksums and answers what the check
+     * printed. It can take a while on a large site, so it gets the longer timeout.
+     *
+     * @return array<string, mixed>
+     */
+    public function wordpressIntegrity(int $organizationId, int $serverId, int $applicationId, int $lines, int $maxBytes): array
+    {
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/wordpress-toolkit/checksums/verify", [], (int) config('serveravatar.api.slow_timeout'));
+        $response = data_get($data, 'response');
+
+        if (! is_array($response) || ! array_key_exists('output', $response)) {
+            $this->wordpressPart($data, 'response.output');
+        }
+
+        $tail = Tail::lines((string) ($response['output'] ?? ''), $lines, $maxBytes);
+
+        return [
+            'status' => is_string($response['status'] ?? null) ? $response['status'] : null,
+            'output' => Redactor::redactText($tail['text']),
+            'total_lines' => $tail['total_lines'],
+            'returned_lines' => $tail['returned_lines'],
+            'truncated' => $tail['truncated'],
+        ];
+    }
+
+    /**
+     * The part of a WordPress Toolkit answer found at a dotted path. ServerAvatar answers some refusals with a
+     * success status and only a message (for instance when the application is not a WordPress one), so a missing
+     * part is reported with that message instead of being treated as empty.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<int|string, mixed>
+     */
+    private function wordpressPart(array $data, string $path): array
+    {
+        $part = data_get($data, $path);
+
+        if (is_array($part)) {
+            return $part;
+        }
+
+        $message = is_string($data['message'] ?? null) ? trim(mb_substr($data['message'], 0, 300)) : '';
+
+        throw new ServerAvatarException($message !== ''
+            ? "ServerAvatar said: {$message}"
+            : 'ServerAvatar did not return WordPress data. Check that this is a WordPress application and that the WordPress Toolkit add-on is active.');
     }
 
     // ------------------------------------------------------------ changes (nothing here is repeated after an error)

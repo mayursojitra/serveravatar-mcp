@@ -3,6 +3,7 @@
 use App\Models\ActivityLog;
 use App\Models\SaToken;
 use App\Models\User;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -41,6 +42,9 @@ function toolCases(): array
         'get_storage_details' => ['get_storage_details', $s, ['*/disk-cleaner' => 'disk_cleaner'], 'disk_cleaner'],
         'get_node_deployment' => ['get_node_deployment', $a, ['*/pm2-detail' => 'pm2_detail', '*/node-deployment' => 'node_deployment'], 'deployment'],
         'get_git_deployment' => ['get_git_deployment', $a, ['*/commit-record*' => 'git_commits_paginated', '*/git/script' => 'git_script'], 'commits'],
+        'get_wordpress_status' => ['get_wordpress_status', $a, ['*/wordpress-toolkit/summary' => 'wp_summary', '*/user/summary' => 'wp_user_summary', '*/theme/summary' => 'wp_theme_summary', '*/plugin/summary' => 'wp_plugin_summary', '*/cron/summary' => 'wp_cron_summary', '*/debug/info' => 'wp_debug_info', '*/site-settings' => 'wp_site_settings'], 'site'],
+        'list_wordpress_extensions' => ['list_wordpress_extensions', $a, ['*/plugins/list' => 'wp_plugins_list'], 'items'],
+        'check_wordpress_integrity' => ['check_wordpress_integrity', $a, ['*/checksums/verify' => 'wp_checksums'], 'output'],
     ];
 }
 
@@ -487,12 +491,15 @@ it('uses each user\'s own token and nobody else\'s', function () {
 it('never returns an access-granting field from any tool', function () {
     $access = connectedAccess();
     $forbiddenKeys = ['members', 'email', 'key', 'extra_conf', 'object_cache_pro_license_key', 'phpmyadmin_url', 'filemanager_url', 'phpmyadmin_slug', 'sa_phpmyadmin_slug', 'filemanager_slug', 'sa_filemanager_slug', 'open_basedir', 'disabled_functions', 'root_password_authentication', 'permit_root_login', 'pma_auto_login', 'gitDeployment'];
-    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test'];
+    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test', 'fake-admin@example.test', 'fake-user@example.test', 'fake-login-value', 'fake-license-value', 'fake-integrity-value'];
 
     foreach (toolCases() as [$name, $arguments, $stubs]) {
         if ($name === 'list_backups') {
             continue;
         }
+        // A fresh fake for each tool: Http::fake keeps earlier stubs, and the first one that matches wins (an earlier
+        // '*/summary' would answer the WordPress overview too).
+        Http::swap(new HttpFactory);
         Http::fake(array_map(fn ($f) => Http::response(fixture($f)), $stubs));
         $data = toolData(callTool($access, $name, $arguments));
         $encoded = json_encode($data);

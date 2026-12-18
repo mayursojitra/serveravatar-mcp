@@ -1,6 +1,7 @@
 <?php
 
 use App\Mcp\Tools\AddDomainTool;
+use App\Mcp\Tools\CheckWordpressIntegrityTool;
 use App\Mcp\Tools\ControlSupervisorTool;
 use App\Mcp\Tools\CreateApplicationTool;
 use App\Mcp\Tools\CreateCronjobTool;
@@ -15,6 +16,7 @@ use App\Mcp\Tools\GetServerTool;
 use App\Mcp\Tools\GetServerUsageTool;
 use App\Mcp\Tools\GetSslTool;
 use App\Mcp\Tools\GetStorageDetailsTool;
+use App\Mcp\Tools\GetWordpressStatusTool;
 use App\Mcp\Tools\InstallSslTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
@@ -27,6 +29,7 @@ use App\Mcp\Tools\ListOrganizationsTool;
 use App\Mcp\Tools\ListServersTool;
 use App\Mcp\Tools\ListSupervisorsTool;
 use App\Mcp\Tools\ListSystemUsersTool;
+use App\Mcp\Tools\ListWordpressExtensionsTool;
 use App\Mcp\Tools\PingTool;
 use App\Mcp\Tools\RestartServerTool;
 use App\Mcp\Tools\UpdateDatabaseUserTool;
@@ -120,6 +123,10 @@ return [
         GetStorageDetailsTool::class,
         GetNodeDeploymentTool::class,
         GetGitDeploymentTool::class,
+        // WordPress Toolkit (read only; needs ServerAvatar's paid WordPress Toolkit add-on).
+        GetWordpressStatusTool::class,
+        ListWordpressExtensionsTool::class,
+        CheckWordpressIntegrityTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,
