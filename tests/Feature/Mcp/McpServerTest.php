@@ -280,6 +280,39 @@ it('refuses a user who has a temporary password to replace', function () {
     expect(mcpRows('mcp.rejected')->sole()->meta['reason'])->toBe('password_change_required');
 });
 
+it('refuses an existing connection of a user without two-factor sign-in when it is required', function () {
+    $user = User::factory()->create();
+    $token = flow()->connect($user)['access_token'];
+
+    flow()->rpc($token, 'tools/list')->assertOk();
+
+    config(['serveravatar.require_two_factor' => true]);
+
+    $response = flow()->rpc($token, 'tools/list');
+    $response->assertForbidden();
+    expect($response->json('error.message'))->toContain('two-factor');
+
+    $row = mcpRows('mcp.rejected')->sole();
+    expect($row->status)->toBe('denied')->and($row->meta['reason'])->toBe('two_factor_required')->and($row->user_id)->toBe($user->id);
+});
+
+it('keeps the connection of a user who has two-factor sign-in working when it is required', function () {
+    $user = User::factory()->create();
+    $token = flow()->connect($user)['access_token'];
+    $user->forceFill(['two_factor_secret' => 'secret', 'two_factor_confirmed_at' => now()])->save();
+
+    config(['serveravatar.require_two_factor' => true]);
+
+    flow()->rpc($token, 'tools/list')->assertOk();
+    expect(mcpRows('mcp.rejected'))->toHaveCount(0);
+});
+
+it('does not touch connections when two-factor sign-in is not required', function () {
+    $token = flow()->connect(User::factory()->create())['access_token'];
+
+    flow()->rpc($token, 'tools/list')->assertOk();
+});
+
 it('rate limits /mcp per user, not across users', function () {
     config(['serveravatar.rate_limits.mcp' => 2]);
     $sam = flow()->connect(User::factory()->create(), 'read', 'Sam client')['access_token'];

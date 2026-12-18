@@ -34,7 +34,7 @@ The admin command asks for a password on a hidden prompt (or reads `ADMIN_PASSWO
 | `APP_URL` | The public address, with `https://`. The app answers **only** to this host (and `localhost`): a request that names any other host gets `400 Invalid host`. If you change the address, change this too. |
 | `TRUSTED_HOSTS` | Extra hostnames the app may be opened at, comma-separated. Usually empty. |
 | `CSP_MODE` | Content-Security-Policy for pages: `enforce` (default), `report-only` (the browser only logs problems in its console) or `off`. Leave it alone unless a page breaks. |
-| `REQUIRE_TWO_FACTOR` | `false` (default): each user chooses whether to turn on two-factor sign-in. `true`: every user must set it up (authenticator app plus recovery codes) before they can use anything else. Two-factor secrets are encrypted with `APP_KEY`, so if you ever change `APP_KEY`, run `php artisan serveravatar:reset-two-factor <email>` for each user who had it on. |
+| `REQUIRE_TWO_FACTOR` | `false` (default): each user chooses whether to turn on two-factor sign-in. `true`: every user must set it up (authenticator app plus recovery codes) before they can use anything else, and the AI connections of a user without it are refused (with a message that tells them to set it up in the web app) until they do. Two-factor secrets are encrypted with `APP_KEY`, so if you ever change `APP_KEY`, run `php artisan serveravatar:reset-two-factor <email>` for each user who had it on. |
 | `SESSION_SECURE_COOKIE` | `true`, so the session cookie is only ever sent over HTTPS. |
 | `DB_*` | Your database. Use a user that can only reach this database. |
 | `TRUSTED_PROXIES` | The IP address(es) of your reverse proxy, comma-separated. Leave it empty if there is no proxy. Use `*` only if the app is reachable solely through your own proxy. |
@@ -85,7 +85,14 @@ php artisan config:cache
 
 With Docker, built from source: `git pull && docker compose up -d --build` (the app migrates the database when it starts). With the published image: see [Updating the published image](#updating-the-published-image).
 
-## Docker Compose
+### Rolling back
+
+Prefer fixing forward. If you roll back to a 1.0.x version after running 1.1.0 or later, know what you give up:
+
+- **Two-factor sign-in stops working.** An older version starts on the migrated database without complaint, but it does not know about the second step: users sign in with the password alone, and `REQUIRE_TWO_FACTOR` is ignored. While rolled back, keep the app off the open internet (behind a VPN or an IP allowlist) and move forward again as soon as you can.
+- **Nothing is lost.** The secrets and recovery codes stay in the database, so when you upgrade again the second step is asked for again.
+- **Do not run `php artisan migrate:rollback`** to "undo" the upgrade unless you accept that every user's two-factor secret and recovery codes are deleted. It is not needed to run an older version.
+- **Restoring the database backup** you took before upgrading also works, and brings back the old state exactly, but you lose everything done since (new users, connections, activity).
 
 The repository has a `Dockerfile` and a `docker-compose.yml`: the app (nginx and PHP-FPM, port 8080), a scheduler container for the daily clean-ups, and MariaDB.
 

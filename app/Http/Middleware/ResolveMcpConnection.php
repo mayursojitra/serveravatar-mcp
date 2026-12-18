@@ -39,6 +39,12 @@ class ResolveMcpConnection
             return $this->refuse(403, 'Set a new password in the web app before using this connection.', $user, $clientName, 'password_change_required');
         }
 
+        // REQUIRE_TWO_FACTOR guards the web pages (EnsureTwoFactorIsSetUp); a connection made before it was
+        // switched on, or by a user whose two-factor was reset, must not keep working around it.
+        if (config('serveravatar.require_two_factor') && ! $user->hasTwoFactorEnabled()) {
+            return $this->refuse(403, 'Your administrator requires two-factor sign-in. Set it up in the web app (Settings → Two-factor) before using this connection.', $user, $clientName, 'two_factor_required');
+        }
+
         $grant = McpGrant::where('user_id', $user->id)->where('oauth_client_id', $client->getKey())->first();
 
         if (! $grant) {
