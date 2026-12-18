@@ -1,0 +1,6 @@
+{
+    "response": {
+        "output": "Warning: File doesn't verify against checksum: wp-includes/version.php\nWarning: File should not exist: wp-includes/fake.php\nDB_PASSWORD=fake-integrity-value\nError: WordPress installation doesn't verify against checksums.",
+        "status": "success"
+    }
+}

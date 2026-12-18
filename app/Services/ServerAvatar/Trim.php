@@ -359,6 +359,123 @@ final class Trim
     }
 
     /**
+     * What the WordPress Toolkit overview says about a site: the core version, whether updates wait, and the state of
+     * two hardening switches. Only these keys are kept.
+     *
+     * @return array<string, mixed>
+     */
+    public static function wordpressSummary(array $summary): array
+    {
+        return [
+            'core_version' => self::scalarText(data_get($summary, 'core.version')),
+            'core_update_available' => (bool) data_get($summary, 'core.update_available'),
+            'core_update_version' => self::scalarText(data_get($summary, 'core.update_version')),
+            'maintenance_mode_active' => (bool) data_get($summary, 'maintenance.active'),
+            'database_update_available' => (bool) data_get($summary, 'db.update_available'),
+            'xmlrpc_enabled' => (bool) data_get($summary, 'xmlrpc.enabled'),
+            // ServerAvatar calls the switch "enabled" when the hardening is on, that is, when PHP is blocked in uploads.
+            'php_blocked_in_uploads' => (bool) data_get($summary, 'disable_php_execution_uploads.enabled'),
+        ];
+    }
+
+    /**
+     * An overview whose shape has not been seen (users, themes, plugins, cron): keep numbers and flags at any depth
+     * and, only when asked, short text. Without text, names and addresses of people cannot get through.
+     *
+     * @return array<string, mixed>
+     */
+    public static function wordpressFigures(array $data, bool $allowText = false, int $depth = 3): array
+    {
+        $out = [];
+
+        foreach ($data as $key => $value) {
+            if (! is_string($key) || in_array($key, ['status', 'message'], true) || preg_match('/(password|passwd|secret|token|key|license|credential|private|mail|login)/i', $key)) {
+                continue;
+            }
+
+            if (is_bool($value) || is_int($value) || is_float($value)) {
+                $out[$key] = $value;
+            } elseif ($allowText && is_string($value) && $value !== '') {
+                $out[$key] = self::text($value, 100);
+            } elseif (is_array($value) && $depth > 1) {
+                $nested = self::wordpressFigures($value, $allowText, $depth - 1);
+
+                if ($nested !== []) {
+                    $out[$key] = $nested;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * WordPress debug settings. ServerAvatar sends them as "1" or "".
+     *
+     * @return array<string, bool>
+     */
+    public static function wordpressDebug(array $info): array
+    {
+        $flag = fn ($v): bool => filter_var($v, FILTER_VALIDATE_BOOLEAN);
+
+        return [
+            'debug' => $flag($info['debug_mode'] ?? false),
+            'debug_log' => $flag($info['debug_log'] ?? false),
+            'debug_display' => $flag($info['debug_display'] ?? false),
+        ];
+    }
+
+    /**
+     * WordPress general settings: language, time and date formats, permalinks, search visibility and memory limits.
+     *
+     * @return array<string, mixed>
+     */
+    public static function wordpressSettings(array $settings): array
+    {
+        $out = [];
+
+        foreach (['site_language', 'timezone', 'date_format', 'time_format', 'permalink_structure', 'wp_memory_limit', 'wp_max_memory_limit'] as $key) {
+            if (isset($settings[$key]) && is_scalar($settings[$key])) {
+                $out[$key] = self::text((string) $settings[$key], 100);
+            }
+        }
+
+        if (array_key_exists('search_engine_visibility', $settings)) {
+            $out['search_engine_visibility'] = filter_var($settings['search_engine_visibility'], FILTER_VALIDATE_BOOLEAN);
+        }
+
+        return $out;
+    }
+
+    /**
+     * An installed plugin or theme. "update" is passed as ServerAvatar sends it (a flag for plugins, "none" or a text
+     * for themes), because the two do not mean the same.
+     *
+     * @return array<string, mixed>
+     */
+    public static function wordpressExtension(array $item): array
+    {
+        $out = [];
+
+        foreach (['name', 'title', 'status', 'update_version', 'version'] as $key) {
+            if (isset($item[$key]) && is_scalar($item[$key])) {
+                $out[$key] = self::text((string) $item[$key], 120);
+            }
+        }
+
+        if (array_key_exists('update', $item) && (is_scalar($item['update']) || $item['update'] === null)) {
+            $out['update'] = is_string($item['update']) ? self::text($item['update'], 40) : $item['update'];
+        }
+
+        return $out;
+    }
+
+    private static function scalarText(mixed $value): ?string
+    {
+        return is_scalar($value) && $value !== '' ? self::text((string) $value, 60) : null;
+    }
+
+    /**
      * @param  list<string>  $keys
      * @return array<string, mixed>
      */

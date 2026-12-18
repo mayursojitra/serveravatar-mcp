@@ -1,0 +1,10 @@
+{
+    "response": {
+        "status": "success",
+        "summary": {
+            "total": 3,
+            "active_theme": "twentytwentyfive",
+            "updates_available": 1
+        }
+    }
+}

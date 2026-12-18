@@ -1,0 +1,19 @@
+{
+    "response": {
+        "status": "success",
+        "summary": {
+            "total": 3,
+            "roles": {
+                "administrator": 1,
+                "editor": 2
+            },
+            "admin_email": "fake-admin@example.test",
+            "users": [
+                {
+                    "user_login": "fake-login-value",
+                    "user_email": "fake-user@example.test"
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "response": {
+        "status": "success",
+        "summary": {
+            "core": {
+                "version": "6.9.4",
+                "update_available": true,
+                "update_version": "6.9.5"
+            },
+            "maintenance": {
+                "active": false
+            },
+            "db": {
+                "update_available": false
+            },
+            "xmlrpc": {
+                "enabled": true
+            },
+            "disable_php_execution_uploads": {
+                "enabled": false
+            }
+        }
+    }
+}

@@ -27,6 +27,7 @@ class ServerAvatarException extends RuntimeException
         $status = $response->status();
         $apiMessage = self::clean($response->json('message'));
         $errors = is_array($response->json('errors')) ? $response->json('errors') : [];
+        $sayings = $apiMessage !== '' ? " It said: {$apiMessage}" : '';
         $retryAfter = is_numeric($response->header('Retry-After')) ? (int) $response->header('Retry-After') : null;
 
         return match (true) {
@@ -36,7 +37,7 @@ class ServerAvatarException extends RuntimeException
             $status === 422 => new ValidationFailed('ServerAvatar rejected the request: '.self::firstError($errors, $apiMessage), $status, $errors),
             $status === 429 => new RateLimited('ServerAvatar\'s rate limit was reached. Wait a minute and try again.', $status, [], $retryAfter),
             $status >= 500 => new ServerError("ServerAvatar had a problem (HTTP {$status}).".($apiMessage !== '' ? " It said: {$apiMessage}" : '').' Try again shortly.', $status),
-            default => new self("ServerAvatar answered with an unexpected status (HTTP {$status}).", $status),
+            default => new self("ServerAvatar answered with an unexpected status (HTTP {$status}).{$sayings}", $status),
         };
     }
 

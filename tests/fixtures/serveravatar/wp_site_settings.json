@@ -1,0 +1,12 @@
+{
+    "response": {
+        "site_language": "en_US",
+        "timezone": "Etc/UTC",
+        "date_format": "F j, Y",
+        "time_format": "g:i a",
+        "permalink_structure": "/%year%/%monthnum%/%day%/%postname%/",
+        "search_engine_visibility": false,
+        "wp_memory_limit": "256M",
+        "wp_max_memory_limit": "512M"
+    }
+}
