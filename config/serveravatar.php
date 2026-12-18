@@ -7,6 +7,7 @@ use App\Mcp\Tools\CreateApplicationTool;
 use App\Mcp\Tools\CreateCronjobTool;
 use App\Mcp\Tools\CreateDatabaseTool;
 use App\Mcp\Tools\GetApplicationTool;
+use App\Mcp\Tools\GetFail2banJailTool;
 use App\Mcp\Tools\GetGitDeploymentTool;
 use App\Mcp\Tools\GetNodeDeploymentTool;
 use App\Mcp\Tools\GetServerLogsTool;
@@ -15,9 +16,11 @@ use App\Mcp\Tools\GetServerServicesTool;
 use App\Mcp\Tools\GetServerTool;
 use App\Mcp\Tools\GetServerUsageTool;
 use App\Mcp\Tools\GetSslTool;
+use App\Mcp\Tools\GetStagingAreaTool;
 use App\Mcp\Tools\GetStorageDetailsTool;
 use App\Mcp\Tools\GetWordpressStatusTool;
 use App\Mcp\Tools\InstallSslTool;
+use App\Mcp\Tools\ListApplicationFilesTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
 use App\Mcp\Tools\ListBackupsTool;
@@ -27,6 +30,8 @@ use App\Mcp\Tools\ListDatabaseUsersTool;
 use App\Mcp\Tools\ListDomainsTool;
 use App\Mcp\Tools\ListOrganizationsTool;
 use App\Mcp\Tools\ListServersTool;
+use App\Mcp\Tools\ListSiteClonesTool;
+use App\Mcp\Tools\ListSiteMigrationsTool;
 use App\Mcp\Tools\ListSupervisorsTool;
 use App\Mcp\Tools\ListSystemUsersTool;
 use App\Mcp\Tools\ListWordpressExtensionsTool;
@@ -127,6 +132,12 @@ return [
         GetWordpressStatusTool::class,
         ListWordpressExtensionsTool::class,
         CheckWordpressIntegrityTool::class,
+        // Application and site details (read only).
+        GetStagingAreaTool::class,
+        ListSiteClonesTool::class,
+        ListSiteMigrationsTool::class,
+        ListApplicationFilesTool::class,
+        GetFail2banJailTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,

@@ -32,6 +32,9 @@ final class Client
     /** More plugins or themes than this on one site is unusual; the rest is counted, not listed. */
     private const WORDPRESS_LIST_LIMIT = 200;
 
+    /** A folder with more entries than this is counted, not listed in full. */
+    private const FILE_LIST_LIMIT = 300;
+
     public function __construct(
         private readonly string $token,
         private readonly ?string $baseUrl = null,
@@ -557,6 +560,65 @@ final class Client
             : 'ServerAvatar did not return WordPress data. Check that this is a WordPress application and that the WordPress Toolkit add-on is active.');
     }
 
+    // ------------------------------------------------------------ application and site details (reads)
+
+    /**
+     * The staging area of an application and how far it is. The progress is an extra: if it is refused, the
+     * staging details are still returned and the gap is noted.
+     *
+     * @return array<string, mixed>
+     */
+    public function stagingArea(int $organizationId, int $serverId, int $applicationId): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}";
+        $result = ['staging_area' => Trim::stagingArea($this->get("{$base}/staging-area-detail")), 'notes' => []];
+
+        $status = $this->optional($result['notes'], 'staging progress', fn () => Trim::stagingStatus($this->get("{$base}/status")));
+
+        if ($status !== null) {
+            $result['progress'] = $status;
+        }
+
+        return $result;
+    }
+
+    /** @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int} */
+    public function siteClones(int $organizationId, int $serverId, int $applicationId, int $page = 1): array
+    {
+        return $this->topLevelPage("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/site-clone", $page, Trim::siteClone(...));
+    }
+
+    /** @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int} */
+    public function siteMigrations(int $organizationId, int $serverId, int $page = 1): array
+    {
+        return $this->topLevelPage("/organizations/{$organizationId}/servers/{$serverId}/site-migrations", $page, Trim::siteMigration(...));
+    }
+
+    /**
+     * The files and folders at one path of an application's home (empty path = its top). Names and sizes only.
+     *
+     * @return array<string, mixed>
+     */
+    public function applicationFiles(int $organizationId, int $serverId, int $applicationId, string $path = ''): array
+    {
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/file-managers", ['path' => $path]);
+        $list = is_array($data['list'] ?? null) ? array_values($data['list']) : [];
+        $total = count($list);
+
+        return [
+            'path' => $path,
+            'total' => $total,
+            'items' => array_map(fn ($f) => is_array($f) ? Trim::fileEntry($f) : [], array_slice($list, 0, self::FILE_LIST_LIMIT)),
+            'truncated' => $total > self::FILE_LIST_LIMIT,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function fail2banJail(int $organizationId, int $serverId, int $applicationId): array
+    {
+        return Trim::fail2banJail($this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/fail2ban"));
+    }
+
     // ------------------------------------------------------------ changes (nothing here is repeated after an error)
 
     /**
@@ -706,6 +768,23 @@ final class Client
         $result['items'] = array_map(fn ($item) => is_array($item) ? $trim($item) : [], $result['items']);
 
         return $result;
+    }
+
+    /**
+     * A list whose answer IS the page (`current_page`, `data`, `last_page` at the top level), not a page under a key.
+     *
+     * @param  callable(array<string, mixed>): array<string, mixed>  $trim
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    private function topLevelPage(string $path, int $page, callable $trim): array
+    {
+        $data = $this->get($path, ['pagination' => 1, 'page' => max(1, $page)]);
+
+        if (is_array($data['data'] ?? null)) {
+            return $this->paged($data, $page, $trim);
+        }
+
+        return ['items' => [], 'page' => 1, 'last_page' => 1, 'total' => 0];
     }
 
     /**

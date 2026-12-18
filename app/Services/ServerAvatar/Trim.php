@@ -470,6 +470,120 @@ final class Trim
         return $out;
     }
 
+    /**
+     * What ServerAvatar says about the staging area of an application. Its flag is spelled "is_availabel_staging_area".
+     *
+     * @return array<string, mixed>
+     */
+    public static function stagingArea(array $detail): array
+    {
+        $flag = $detail['is_availabel_staging_area'] ?? $detail['is_available_staging_area'] ?? null;
+        $out = $flag === null ? [] : ['available' => filter_var($flag, FILTER_VALIDATE_BOOLEAN)];
+
+        return $out + self::mapped($detail, ['migrationServer' => 'staging_server_ip', 'application_name' => 'application_name', 'application_domain' => 'application_domain', 'database_name' => 'database_name'], 120);
+    }
+
+    /**
+     * How far the staging area is: a text, a percentage and the state of its migration. The migration "key" is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    public static function stagingStatus(array $data): array
+    {
+        $migration = is_array($data['siteMigration'] ?? null) ? $data['siteMigration'] : [];
+
+        return self::mapped($data, ['displayText' => 'message', 'configurationInPercentage' => 'percentage'], 200)
+            + self::mapped($migration, ['status' => 'state', 'site_type' => 'site_type', 'type' => 'type', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], 60);
+    }
+
+    /**
+     * A site clone: what it copied, where it went and how it ended. The transfer "key" is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    public static function siteClone(array $clone): array
+    {
+        $out = self::mapped($clone, ['id' => 'id', 'site_type' => 'site_type', 'type' => 'type', 'size' => 'size', 'status' => 'status', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], 60);
+
+        foreach (['migration_application', 'migration_server', 'migration_database'] as $part) {
+            if (is_array($clone[$part] ?? null)) {
+                $out[$part] = self::mapped($clone[$part], ['id' => 'id', 'name' => 'name', 'ip' => 'ip'], 120);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * A site migration of a server. The transfer "key" is dropped.
+     *
+     * @return array<string, mixed>
+     */
+    public static function siteMigration(array $migration): array
+    {
+        return self::mapped($migration, [
+            'id' => 'id', 'site_type' => 'site_type', 'type' => 'type', 'size' => 'size', 'status' => 'status', 'created_at' => 'created_at',
+            'updated_at' => 'updated_at', 'migrate_server_ip' => 'migration_server_ip', 'application_name' => 'application_name', 'database_name' => 'database_name',
+        ], 120);
+    }
+
+    /**
+     * A file or folder in an application's home. Only what a file listing shows: no owner, no group, no contents.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fileEntry(array $file): array
+    {
+        return self::mapped($file, ['type' => 'type', 'name' => 'name', 'mode' => 'mode', 'size' => 'size', 'time' => 'time', 'path' => 'path'], 255);
+    }
+
+    /**
+     * The custom fail2ban jail of an application: its name, and the jail and filter settings as text with secret-looking values removed.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fail2banJail(array $data): array
+    {
+        $jail = is_array($data['fail2ban'] ?? null) ? $data['fail2ban'] : [];
+        $out = self::mapped($jail, ['id' => 'id', 'jail_name' => 'jail_name'], 120);
+
+        foreach (['jail_template' => 'jail_settings', 'filter_template' => 'filter_settings'] as $from => $to) {
+            if (isset($data[$from]) && is_string($data[$from])) {
+                $out[$to] = self::text($data[$from], 2000);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Picks the named keys, renames them, and keeps numbers and booleans as they are; text is redacted and shortened.
+     *
+     * @param  array<string, mixed>  $record
+     * @param  array<string, string>  $map  ServerAvatar's key => the key we use
+     * @return array<string, mixed>
+     */
+    private static function mapped(array $record, array $map, int $max): array
+    {
+        $out = [];
+
+        foreach ($map as $from => $to) {
+            if (! array_key_exists($from, $record)) {
+                continue;
+            }
+
+            $value = $record[$from];
+
+            if (is_string($value)) {
+                $out[$to] = self::text($value, $max);
+            } elseif (is_int($value) || is_float($value) || is_bool($value) || $value === null) {
+                $out[$to] = $value;
+            }
+        }
+
+        return $out;
+    }
+
     private static function scalarText(mixed $value): ?string
     {
         return is_scalar($value) && $value !== '' ? self::text((string) $value, 60) : null;

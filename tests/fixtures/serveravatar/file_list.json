@@ -1,0 +1,103 @@
+{
+    "list": [
+        {
+            "type": "directory",
+            "name": "public_html",
+            "mode": "0755",
+            "prot": "drwxr-xr-x",
+            "user": "fakeowner-user",
+            "group": "fakeowner-group",
+            "size": "4.0K",
+            "time": "Dec 1 10:20",
+            "contents": [
+                {
+                    "name": "fake-inner-name"
+                }
+            ],
+            "permissions": {
+                "user": {
+                    "read": "r",
+                    "write": "w",
+                    "execute": "x"
+                },
+                "group": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                },
+                "other": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                }
+            },
+            "path": "/public_html"
+        },
+        {
+            "type": "directory",
+            "name": "logs",
+            "mode": "0755",
+            "prot": "drwxr-xr-x",
+            "user": "fakeowner-user",
+            "group": "fakeowner-group",
+            "size": "4.0K",
+            "time": "Dec 1 10:20",
+            "contents": [
+                {
+                    "name": "fake-inner-name"
+                }
+            ],
+            "permissions": {
+                "user": {
+                    "read": "r",
+                    "write": "w",
+                    "execute": "x"
+                },
+                "group": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                },
+                "other": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                }
+            },
+            "path": "/logs"
+        },
+        {
+            "type": "file",
+            "name": ".env",
+            "mode": "0644",
+            "prot": "-rw-r--r--",
+            "user": "fakeowner-user",
+            "group": "fakeowner-group",
+            "size": "1.2K",
+            "time": "Dec 1 10:20",
+            "contents": [
+                {
+                    "name": "fake-inner-name"
+                }
+            ],
+            "permissions": {
+                "user": {
+                    "read": "r",
+                    "write": "w",
+                    "execute": "x"
+                },
+                "group": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                },
+                "other": {
+                    "read": "r",
+                    "write": "-",
+                    "execute": "x"
+                }
+            },
+            "path": "/.env"
+        }
+    ]
+}

@@ -1,0 +1,59 @@
+{
+    "current_page": 1,
+    "data": [
+        {
+            "id": 45,
+            "site_type": "clone",
+            "type": "application",
+            "size": 70.3,
+            "key": "fake-clone-key",
+            "status": "Completed",
+            "created_at": "2026-12-01 10:00:00",
+            "updated_at": "2026-12-01 10:01:00",
+            "migration_application": {
+                "id": 93,
+                "name": "TestClone"
+            },
+            "migration_server": {
+                "id": 7003,
+                "ip": "203.0.113.30",
+                "name": "clone-target"
+            },
+            "migration_database": {
+                "id": 52,
+                "name": "CloneDb1"
+            }
+        },
+        {
+            "id": 46,
+            "site_type": "clone",
+            "type": "filesystem",
+            "size": 10,
+            "key": "fake-clone-key-2",
+            "status": "Failed",
+            "created_at": "2026-12-02 10:00:00",
+            "updated_at": "2026-12-02 10:00:30",
+            "migration_application": {
+                "id": 94,
+                "name": "TestClone2"
+            },
+            "migration_server": {
+                "id": 7003,
+                "ip": "203.0.113.30",
+                "name": "clone-target"
+            },
+            "migration_database": null
+        }
+    ],
+    "first_page_url": "https://api.serveravatar.com/x?page=1",
+    "from": 1,
+    "last_page": 2,
+    "last_page_url": "https://api.serveravatar.com/x?page=2",
+    "links": [],
+    "next_page_url": "https://api.serveravatar.com/x?page=2",
+    "path": "https://api.serveravatar.com/x",
+    "per_page": 10,
+    "prev_page_url": null,
+    "to": 2,
+    "total": 12
+}
