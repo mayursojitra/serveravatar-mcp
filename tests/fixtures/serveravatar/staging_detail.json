@@ -1,0 +1,7 @@
+{
+    "is_availabel_staging_area": true,
+    "migrationServer": "203.0.113.20",
+    "application_name": "stagingareatest",
+    "application_domain": "staging.example.test",
+    "database_name": "site_staging"
+}

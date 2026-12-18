@@ -1,0 +1,8 @@
+{
+    "fail2ban": {
+        "id": 20,
+        "jail_name": "testfail"
+    },
+    "jail_template": "enabled = true\n\n# Caution: Please refrain from modifying this line as it could potentially lead to server instability.\nfilter = testfail\n\nlogpath = /home/user1/testfail/logs/access*log\nmaxretry = 3\nbantime = 3600\nfindtime = 600\nport = http.https\n# password=fake-jail-value\n",
+    "filter_template": "failregex = ^<HOST> .* \"POST .*wp-login.php\n ^<HOST> .* \"POST .*xmlrpc.php\n\nignoreregex =\n"
+}
