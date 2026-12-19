@@ -10,6 +10,7 @@ use App\Mcp\Tools\GetApplicationTool;
 use App\Mcp\Tools\GetFail2banJailTool;
 use App\Mcp\Tools\GetGitDeploymentTool;
 use App\Mcp\Tools\GetNodeDeploymentTool;
+use App\Mcp\Tools\GetOrganizationTool;
 use App\Mcp\Tools\GetServerLogsTool;
 use App\Mcp\Tools\GetServerSecurityTool;
 use App\Mcp\Tools\GetServerServicesTool;
@@ -20,6 +21,8 @@ use App\Mcp\Tools\GetStagingAreaTool;
 use App\Mcp\Tools\GetStorageDetailsTool;
 use App\Mcp\Tools\GetWordpressStatusTool;
 use App\Mcp\Tools\InstallSslTool;
+use App\Mcp\Tools\ListAllApplicationsTool;
+use App\Mcp\Tools\ListAllDatabasesTool;
 use App\Mcp\Tools\ListApplicationFilesTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
@@ -28,6 +31,7 @@ use App\Mcp\Tools\ListCronjobsTool;
 use App\Mcp\Tools\ListDatabasesTool;
 use App\Mcp\Tools\ListDatabaseUsersTool;
 use App\Mcp\Tools\ListDomainsTool;
+use App\Mcp\Tools\ListOrganizationMembersTool;
 use App\Mcp\Tools\ListOrganizationsTool;
 use App\Mcp\Tools\ListServersTool;
 use App\Mcp\Tools\ListSiteClonesTool;
@@ -138,6 +142,11 @@ return [
         ListSiteMigrationsTool::class,
         ListApplicationFilesTool::class,
         GetFail2banJailTool::class,
+        // The organization as a whole (read only).
+        GetOrganizationTool::class,
+        ListOrganizationMembersTool::class,
+        ListAllApplicationsTool::class,
+        ListAllDatabasesTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,

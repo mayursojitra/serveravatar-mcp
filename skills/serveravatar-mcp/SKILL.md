@@ -11,7 +11,7 @@ The `serveravatar` MCP server gives you tools for one person's ServerAvatar acco
 
 1. Call `ping` only if you are unsure the connection works.
 2. Call `list_organizations`. Nearly every other tool needs an `organization_id`; a call without it fails. If there is more than one organization, ask which one, unless the user already said.
-3. Call `list_servers` with that organization to get `server_id`. Applications, databases, cron jobs, system users and supervisors are listed **per server**, so they need `server_id` (and `application_id` or `database_id` further down).
+3. Call `list_servers` with that organization to get `server_id`. Applications, databases, cron jobs, system users and supervisors are listed **per server**, so they need `server_id` (and `application_id` or `database_id` further down). To find a database or application without knowing its server, try `list_all_databases` or `list_all_applications` (with `search` for a database name); some ServerAvatar roles are refused, and then go server by server.
 4. Lists are paged. If a result has `next_page`, ask for the next page before saying "that is all".
 
 Reading is safe to do freely. Prefer several small read calls over guessing an id.

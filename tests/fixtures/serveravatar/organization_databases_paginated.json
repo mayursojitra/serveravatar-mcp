@@ -1,0 +1,46 @@
+{
+    "databases": {
+        "current_page": 1,
+        "data": [
+            {
+                "id": 7501,
+                "server_id": 7002,
+                "name": "shop_db",
+                "size": 3,
+                "automatic_backup": 1,
+                "created_at": "2026-12-01T08:04:37.000000Z",
+                "updated_at": "2026-12-01T08:04:37.000000Z",
+                "deleted_at": null,
+                "database_type": "mysql",
+                "remoteAccess": false,
+                "host": "203.0.113.10",
+                "server_name": "server-one",
+                "country_code": "NL",
+                "agent_status": "1",
+                "pma_auto_login": true,
+                "created_by_humans": "1 day ago"
+            },
+            {
+                "id": 7502,
+                "server_id": 7003,
+                "name": "blog_db",
+                "size": 0,
+                "automatic_backup": 0,
+                "created_at": "2026-12-02T08:04:37.000000Z",
+                "updated_at": "2026-12-02T08:04:37.000000Z",
+                "deleted_at": null,
+                "database_type": "mongodb",
+                "remoteAccess": true,
+                "host": "203.0.113.11",
+                "server_name": "server-two",
+                "country_code": "FR",
+                "agent_status": "1",
+                "created_by_humans": "2 hours ago"
+            }
+        ],
+        "last_page": 2,
+        "per_page": 10,
+        "total": 9,
+        "next_page_url": null
+    }
+}

@@ -50,6 +50,10 @@ function toolCases(): array
         'list_site_migrations' => ['list_site_migrations', $s, ['*/site-migrations*' => 'site_migrations_paginated'], 'items'],
         'list_application_files' => ['list_application_files', $a, ['*/file-managers*' => 'file_list'], 'items'],
         'get_fail2ban_jail' => ['get_fail2ban_jail', $a, ['*/applications/'.A.'/fail2ban' => 'fail2ban_jail'], 'jail_name'],
+        'get_organization' => ['get_organization', $o, ['*/organizations/'.O => 'organization_show'], 'organization'],
+        'list_organization_members' => ['list_organization_members', $o, ['*/members*' => 'organization_members_paginated'], 'items'],
+        'list_all_applications' => ['list_all_applications', $o, ['*/organizations/'.O.'/applications*' => 'organization_applications_paginated'], 'items'],
+        'list_all_databases' => ['list_all_databases', $o, ['*/organizations/'.O.'/databases*' => 'organization_databases_paginated'], 'items'],
     ];
 }
 
@@ -496,7 +500,7 @@ it('uses each user\'s own token and nobody else\'s', function () {
 it('never returns an access-granting field from any tool', function () {
     $access = connectedAccess();
     $forbiddenKeys = ['members', 'email', 'key', 'extra_conf', 'object_cache_pro_license_key', 'phpmyadmin_url', 'filemanager_url', 'phpmyadmin_slug', 'sa_phpmyadmin_slug', 'filemanager_slug', 'sa_filemanager_slug', 'open_basedir', 'disabled_functions', 'root_password_authentication', 'permit_root_login', 'pma_auto_login', 'gitDeployment'];
-    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test', 'fake-admin@example.test', 'fake-user@example.test', 'fake-login-value', 'fake-license-value', 'fake-integrity-value', 'fake-transfer-key-1', 'fake-clone-key', 'fake-migration-key', 'fake-jail-value', 'fakeowner-user', 'fakeowner-group', 'fake-inner-name'];
+    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test', 'fake-admin@example.test', 'fake-user@example.test', 'fake-login-value', 'fake-license-value', 'fake-integrity-value', 'fake-transfer-key-1', 'fake-clone-key', 'fake-migration-key', 'fake-jail-value', 'fake-member-email', 'fake-gravatar-hash', 'fake-logo-address', 'fake-org-app-key', 'fake-org-extra-conf', 'fakeowner-user', 'fakeowner-group', 'fake-inner-name'];
 
     foreach (toolCases() as [$name, $arguments, $stubs]) {
         if ($name === 'list_backups') {
