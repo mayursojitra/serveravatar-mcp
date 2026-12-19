@@ -21,6 +21,65 @@ final class Trim
         ];
     }
 
+    /**
+     * One organization in full. Never includes the owner's user id or the logo address.
+     *
+     * @return array<string, mixed>
+     */
+    public static function organizationDetail(array $org): array
+    {
+        $trimmed = self::mapped($org, ['id' => 'id', 'name' => 'name', 'description' => 'description', 'main' => 'main', 'admin' => 'admin', 'created_at' => 'created_at'], 500);
+
+        return self::booleans($trimmed, ['main', 'admin']);
+    }
+
+    /**
+     * One member of an organization: name, role and when they joined. Never the email address, and never the
+     * avatar address (a Gravatar address is a hash of the email).
+     *
+     * @return array<string, mixed>
+     */
+    public static function member(array $member): array
+    {
+        $user = is_array($member['user'] ?? null) ? $member['user'] : [];
+        $roles = [];
+
+        foreach (is_array($member['roles'] ?? null) ? $member['roles'] : [] as $role) {
+            $name = is_array($role) ? ($role['role'] ?? null) : $role;
+
+            if (is_string($name) && $name !== '') {
+                $roles[] = self::text($name, 60);
+            }
+        }
+
+        return self::mapped($member, ['id' => 'id'], 100)
+            + (isset($user['id']) && is_int($user['id']) ? ['user_id' => $user['id']] : [])
+            + self::mapped($user, ['name' => 'name'], 100)
+            + self::mapped($member, ['designation' => 'designation'], 100)
+            + ['roles' => $roles]
+            + self::mapped($member, ['created_at' => 'created_at'], 40);
+    }
+
+    /**
+     * An application in the organization-wide list, which names the SSL type `ssl_type`.
+     *
+     * @return array<string, mixed>
+     */
+    public static function organizationApplication(array $app): array
+    {
+        return self::application($app) + self::mapped($app, ['ssl_type' => 'ssl_type'], 40);
+    }
+
+    /**
+     * A database in the organization-wide list: the server it lives on is named too.
+     *
+     * @return array<string, mixed>
+     */
+    public static function organizationDatabase(array $db): array
+    {
+        return self::database($db) + self::mapped($db, ['server_name' => 'server_name'], 100);
+    }
+
     /** @return array<string, mixed> */
     public static function server(array $server): array
     {

@@ -1,0 +1,37 @@
+{
+    "applications": {
+        "current_page": 1,
+        "data": [
+            {
+                "id": 7401,
+                "server_id": 7002,
+                "size": 0,
+                "name": "shop",
+                "primary_domain": "shop.example.test",
+                "framework": "wordpress",
+                "ssl_type": "custom",
+                "active": 1,
+                "php_version": 8.2,
+                "created_at": "2026-12-01 10:00:00",
+                "key": "fake-org-app-key",
+                "extra_conf": "fake-org-extra-conf"
+            },
+            {
+                "id": 7402,
+                "server_id": 7003,
+                "size": 12,
+                "name": "blog",
+                "primary_domain": "blog.example.test",
+                "framework": "custom",
+                "ssl_type": "automatic",
+                "active": 0,
+                "php_version": 8.3,
+                "created_at": "2026-12-02 10:00:00"
+            }
+        ],
+        "last_page": 2,
+        "per_page": 10,
+        "total": 14,
+        "next_page_url": null
+    }
+}

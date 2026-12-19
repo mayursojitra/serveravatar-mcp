@@ -274,6 +274,46 @@ final class Client
         return ['items' => array_map(fn ($i) => is_array($i) ? Trim::loose($i) : [], $items), 'page' => 1, 'last_page' => 1, 'total' => count($items)];
     }
 
+    // ------------------------------------------------------------ organization views (reads)
+
+    /** @return array{organization: array<string, mixed>} */
+    public function organization(int $organizationId): array
+    {
+        $data = $this->get("/organizations/{$organizationId}");
+
+        return ['organization' => Trim::organizationDetail(is_array($data['organization'] ?? null) ? $data['organization'] : [])];
+    }
+
+    /**
+     * The members of an organization: name, role and join date. Email and avatar addresses are never kept.
+     *
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function organizationMembers(int $organizationId, int $page = 1, string $search = ''): array
+    {
+        return $this->trimmedPage("/organizations/{$organizationId}/members", 'members', $page, Trim::member(...), $search !== '' ? ['query' => $search] : []);
+    }
+
+    /**
+     * Every application of an organization, across its servers.
+     *
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function organizationApplications(int $organizationId, int $page = 1): array
+    {
+        return $this->trimmedPage("/organizations/{$organizationId}/applications", 'applications', $page, Trim::organizationApplication(...));
+    }
+
+    /**
+     * Every database of an organization, across its servers.
+     *
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function organizationDatabases(int $organizationId, int $page = 1, string $search = ''): array
+    {
+        return $this->trimmedPage("/organizations/{$organizationId}/databases", 'databases', $page, Trim::organizationDatabase(...), $search !== '' ? ['search' => $search] : []);
+    }
+
     // ------------------------------------------------------------ server health and deployments (reads)
 
     /**
@@ -760,11 +800,12 @@ final class Client
 
     /**
      * @param  callable(array<string, mixed>): array<string, mixed>  $trim
+     * @param  array<string, mixed>  $query  extra query parameters
      * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
      */
-    private function trimmedPage(string $path, string $key, int $page, callable $trim): array
+    private function trimmedPage(string $path, string $key, int $page, callable $trim, array $query = []): array
     {
-        $result = $this->page($path, $key, $page);
+        $result = $this->page($path, $key, $page, $query);
         $result['items'] = array_map(fn ($item) => is_array($item) ? $trim($item) : [], $result['items']);
 
         return $result;
