@@ -32,6 +32,8 @@ final class Client
     /** More plugins or themes than this on one site is unusual; the rest is counted, not listed. */
     private const WORDPRESS_LIST_LIMIT = 200;
 
+    private const REPOSITORY_LIST_LIMIT = 200;
+
     /** A folder with more entries than this is counted, not listed in full. */
     private const FILE_LIST_LIMIT = 300;
 
@@ -600,6 +602,151 @@ final class Client
             : 'ServerAvatar did not return WordPress data. Check that this is a WordPress application and that the WordPress Toolkit add-on is active.');
     }
 
+    // ------------------------------------------------------------ Cloudflare DNS, backup and git setup (reads)
+
+    /**
+     * The DNS records of an application's Cloudflare zone, ten to a page. The Cloudflare connection itself is never
+     * read: ServerAvatar answers it with the saved Cloudflare API token in clear text.
+     *
+     * @return array<string, mixed>
+     */
+    public function dnsRecords(int $organizationId, int $serverId, int $applicationId, int $page = 1): array
+    {
+        $page = max(1, $page);
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/dns-manager/dns-records", ['page' => $page]);
+        $records = $this->requirePart($data, 'records', 'DNS records');
+        $info = is_array($data['result_info'] ?? null) ? $data['result_info'] : [];
+        $answered = (int) ($info['page'] ?? $page);
+        $notes = [];
+
+        // The documentation shows `page` only on the POST line, so a page ServerAvatar ignores must not make the caller loop.
+        if ($answered !== $page) {
+            $notes[] = "ServerAvatar did not give page {$page}; this is page {$answered}, so no next page is offered.";
+        }
+
+        $lastPage = $answered !== $page ? $answered : max(1, (int) ($info['total_pages'] ?? 1));
+
+        return [
+            'items' => array_map(fn ($r) => is_array($r) ? Trim::dnsRecord($r) : [], array_values($records)),
+            'page' => $answered,
+            'last_page' => $lastPage,
+            'total' => (int) ($info['total_count'] ?? count($records)),
+        ] + ($notes !== [] ? ['notes' => $notes] : []);
+    }
+
+    /**
+     * The Cloudflare SSL/TLS settings of an application's zone. The encryption mode is the main answer; the other
+     * settings and the edge certificates are extras, each noted when ServerAvatar does not give it.
+     *
+     * @return array<string, mixed>
+     */
+    public function cloudflareSsl(int $organizationId, int $serverId, int $applicationId): array
+    {
+        $base = "/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/dns-manager/ssl";
+        $data = $this->get($base);
+        $mode = $data['response'] ?? null;
+
+        if (! is_string($mode)) {
+            $message = is_string($data['message'] ?? null) ? trim(mb_substr($data['message'], 0, 300)) : '';
+
+            throw new ServerAvatarException($message !== '' ? "ServerAvatar said: {$message}" : 'ServerAvatar did not return the SSL/TLS mode.');
+        }
+
+        $result = ['ssl_mode' => $mode, 'notes' => []];
+
+        foreach (['tls_1_3' => 'tls-13', 'min_tls_version' => 'tls-version', 'https_redirect' => 'https-redirect', 'https_rewrites' => 'https-rewrite'] as $label => $path) {
+            $setting = $this->optional($result['notes'], str_replace('_', ' ', $label), fn (): array => Trim::cloudflareSetting($this->requirePart($this->get("{$base}/{$path}"), 'response', $label)));
+
+            if ($setting !== null) {
+                $result[$label] = $setting;
+            }
+        }
+
+        $certificates = $this->optional($result['notes'], 'edge certificates', fn (): array => array_map(
+            fn ($c) => is_array($c) ? Trim::edgeCertificate($c) : [],
+            array_values($this->requirePart($this->get("{$base}/edge-certificate"), 'certificate', 'edge certificates')),
+        ));
+
+        if ($certificates !== null) {
+            $result['edge_certificates'] = $certificates;
+        }
+
+        return $result;
+    }
+
+    /**
+     * The cloud storage accounts (Google Drive, S3 and so on) connected for backups. Never the account's email.
+     *
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function backupStorageProviders(int $organizationId, int $page = 1): array
+    {
+        return $this->topLevelPage("/organizations/{$organizationId}/cloud-storage-providers", $page, Trim::backupProvider(...));
+    }
+
+    /**
+     * The schedule and retention choices ServerAvatar offers for a server's backups. The database fields that come with
+     * them are not passed on: their shape is not documented.
+     *
+     * @return array{schedules: list<string>, retention_periods: list<string>}
+     */
+    public function backupPresets(int $organizationId, int $serverId): array
+    {
+        $data = $this->get("/organizations/{$organizationId}/servers/{$serverId}/backups/presets");
+        $schedules = $this->requirePart($data, 'schedules', 'the backup presets');
+        $periods = is_array($data['retentionPeriod'] ?? null) ? $data['retentionPeriod'] : [];
+
+        return [
+            'schedules' => array_values(array_map(fn ($v) => Trim::text((string) $v, 60), array_filter($schedules, 'is_scalar'))),
+            'retention_periods' => array_values(array_map(fn ($v) => Trim::text((string) $v, 60), array_filter($periods, 'is_scalar'))),
+        ];
+    }
+
+    /**
+     * The git accounts (GitHub, GitLab, Bitbucket) connected to an organization. Never the account's email.
+     *
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function gitProviders(int $organizationId, int $page = 1, string $type = ''): array
+    {
+        return $this->topLevelPage("/organizations/{$organizationId}/git-providers", $page, Trim::gitProvider(...), $type !== '' ? ['type' => $type] : []);
+    }
+
+    /**
+     * The repositories of one connected git account. ServerAvatar does not page this list, so it is capped and the total is given.
+     *
+     * @return array<string, mixed>
+     */
+    public function gitRepositories(int $organizationId, int $gitProviderId): array
+    {
+        $repositories = array_values($this->requirePart($this->get("/organizations/{$organizationId}/git-providers/{$gitProviderId}/repositories"), 'gitRepositories', 'the repositories'));
+        $total = count($repositories);
+
+        return [
+            'total' => $total,
+            'items' => array_map(fn ($r) => is_array($r) ? Trim::gitRepository($r) : [], array_slice($repositories, 0, self::REPOSITORY_LIST_LIMIT)),
+            'truncated' => $total > self::REPOSITORY_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * The part of an answer found under a key. ServerAvatar answers some refusals with a success status and only a
+     * message, so a missing part is reported with that message instead of being treated as empty.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<int|string, mixed>
+     */
+    private function requirePart(array $data, string $key, string $what): array
+    {
+        if (is_array($data[$key] ?? null)) {
+            return $data[$key];
+        }
+
+        $message = is_string($data['message'] ?? null) ? trim(mb_substr($data['message'], 0, 300)) : '';
+
+        throw new ServerAvatarException($message !== '' ? "ServerAvatar said: {$message}" : "ServerAvatar did not return {$what}.");
+    }
+
     // ------------------------------------------------------------ application and site details (reads)
 
     /**
@@ -817,12 +964,17 @@ final class Client
      * @param  callable(array<string, mixed>): array<string, mixed>  $trim
      * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
      */
-    private function topLevelPage(string $path, int $page, callable $trim): array
+    private function topLevelPage(string $path, int $page, callable $trim, array $query = []): array
     {
-        $data = $this->get($path, ['pagination' => 1, 'page' => max(1, $page)]);
+        $data = $this->get($path, ['pagination' => 1, 'page' => max(1, $page)] + $query);
 
         if (is_array($data['data'] ?? null)) {
             return $this->paged($data, $page, $trim);
+        }
+
+        // A success status with only a message is a refusal in disguise, not an empty list.
+        if (is_string($data['message'] ?? null) && trim($data['message']) !== '') {
+            throw new ServerAvatarException('ServerAvatar said: '.trim(mb_substr($data['message'], 0, 300)));
         }
 
         return ['items' => [], 'page' => 1, 'last_page' => 1, 'total' => 0];

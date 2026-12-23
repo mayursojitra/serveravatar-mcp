@@ -75,10 +75,16 @@ it('lists the site migrations of a server and drops the transfer key', function 
     expect(json_encode($data))->not->toContain('fake-migration-key');
 });
 
-it('answers with an empty page when ServerAvatar sends no list', function () {
-    Http::fake(['*/site-migrations*' => Http::response(['message' => 'nothing'])]);
+it('answers with an empty page when ServerAvatar sends no list and no message', function () {
+    Http::fake(['*/site-migrations*' => Http::response([])]);
 
     expect(toolData(callTool(connectedAccess(), 'list_site_migrations', siteIds(false))))->toMatchArray(['items' => [], 'total' => 0, 'next_page' => null]);
+});
+
+it('shows a message-only answer as an error instead of an empty page', function () {
+    Http::fake(['*/site-migrations*' => Http::response(['message' => 'You cannot perform this action.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_site_migrations', siteIds(false))))->toContain('You cannot perform this action.');
 });
 
 // ---------------------------------------------------------------- list_application_files

@@ -7,6 +7,8 @@ use App\Mcp\Tools\CreateApplicationTool;
 use App\Mcp\Tools\CreateCronjobTool;
 use App\Mcp\Tools\CreateDatabaseTool;
 use App\Mcp\Tools\GetApplicationTool;
+use App\Mcp\Tools\GetBackupPresetsTool;
+use App\Mcp\Tools\GetCloudflareSslTool;
 use App\Mcp\Tools\GetFail2banJailTool;
 use App\Mcp\Tools\GetGitDeploymentTool;
 use App\Mcp\Tools\GetNodeDeploymentTool;
@@ -27,10 +29,14 @@ use App\Mcp\Tools\ListApplicationFilesTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
 use App\Mcp\Tools\ListBackupsTool;
+use App\Mcp\Tools\ListBackupStorageProvidersTool;
 use App\Mcp\Tools\ListCronjobsTool;
 use App\Mcp\Tools\ListDatabasesTool;
 use App\Mcp\Tools\ListDatabaseUsersTool;
+use App\Mcp\Tools\ListDnsRecordsTool;
 use App\Mcp\Tools\ListDomainsTool;
+use App\Mcp\Tools\ListGitProvidersTool;
+use App\Mcp\Tools\ListGitRepositoriesTool;
 use App\Mcp\Tools\ListOrganizationMembersTool;
 use App\Mcp\Tools\ListOrganizationsTool;
 use App\Mcp\Tools\ListServersTool;
@@ -147,6 +153,13 @@ return [
         ListOrganizationMembersTool::class,
         ListAllApplicationsTool::class,
         ListAllDatabasesTool::class,
+        // Cloudflare DNS, backup and git setup (read only).
+        ListDnsRecordsTool::class,
+        GetCloudflareSslTool::class,
+        ListBackupStorageProvidersTool::class,
+        GetBackupPresetsTool::class,
+        ListGitProvidersTool::class,
+        ListGitRepositoriesTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,

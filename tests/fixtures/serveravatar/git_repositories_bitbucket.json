@@ -1,0 +1,10 @@
+{
+    "gitRepositories": [
+        {
+            "repository_id": "{438abff1-782e}",
+            "repository_fullname": "octo/serveravatar-project",
+            "workspace_slug": "serveravatar",
+            "repository_slug": "serveravatar-test"
+        }
+    ]
+}

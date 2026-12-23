@@ -1,0 +1,20 @@
+{
+    "current_page": 1,
+    "data": [
+        {
+            "id": 71,
+            "name": "Team Drive",
+            "provider": "gdrive",
+            "email": "fake-drive-owner@example.test"
+        },
+        {
+            "id": 72,
+            "name": "",
+            "provider": "amazon_s3",
+            "email": "fake-s3-owner@example.test"
+        }
+    ],
+    "last_page": 1,
+    "per_page": 8,
+    "total": 2
+}

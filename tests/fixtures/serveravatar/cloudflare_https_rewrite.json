@@ -1,0 +1,8 @@
+{
+    "response": {
+        "id": "automatic_https_rewrites",
+        "value": "off",
+        "modified_on": "2026-12-01T06:08:55.717413Z",
+        "editable": false
+    }
+}

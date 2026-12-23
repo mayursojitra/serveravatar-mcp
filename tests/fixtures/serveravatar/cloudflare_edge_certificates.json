@@ -1,0 +1,14 @@
+{
+    "certificate": [
+        {
+            "id": "cert-1",
+            "type": "universal",
+            "hosts": [
+                "*.example.test",
+                "example.test"
+            ],
+            "status": "active",
+            "expires_on": "2027-03-19T23:59:59.000000Z"
+        }
+    ]
+}

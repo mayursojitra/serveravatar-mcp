@@ -54,6 +54,12 @@ function toolCases(): array
         'list_organization_members' => ['list_organization_members', $o, ['*/members*' => 'organization_members_paginated'], 'items'],
         'list_all_applications' => ['list_all_applications', $o, ['*/organizations/'.O.'/applications*' => 'organization_applications_paginated'], 'items'],
         'list_all_databases' => ['list_all_databases', $o, ['*/organizations/'.O.'/databases*' => 'organization_databases_paginated'], 'items'],
+        'list_dns_records' => ['list_dns_records', $a, ['*/dns-manager/dns-records*' => 'dns_records'], 'items'],
+        'get_cloudflare_ssl' => ['get_cloudflare_ssl', $a, ['*/dns-manager/ssl/tls-13' => 'cloudflare_tls_13', '*/dns-manager/ssl/tls-version' => 'cloudflare_tls_version', '*/dns-manager/ssl/https-redirect' => 'cloudflare_https_redirect', '*/dns-manager/ssl/https-rewrite' => 'cloudflare_https_rewrite', '*/dns-manager/ssl/edge-certificate' => 'cloudflare_edge_certificates', '*/dns-manager/ssl' => 'cloudflare_ssl_mode'], 'ssl_mode'],
+        'list_backup_storage_providers' => ['list_backup_storage_providers', $o, ['*/cloud-storage-providers*' => 'backup_storage_providers_paginated'], 'items'],
+        'get_backup_presets' => ['get_backup_presets', $s, ['*/backups/presets' => 'backup_presets'], 'schedules'],
+        'list_git_providers' => ['list_git_providers', $o, ['*/git-providers*' => 'git_providers_paginated'], 'items'],
+        'list_git_repositories' => ['list_git_repositories', $o + ['git_provider_id' => 5], ['*/git-providers/5/repositories' => 'git_repositories_github'], 'items'],
     ];
 }
 
@@ -500,7 +506,7 @@ it('uses each user\'s own token and nobody else\'s', function () {
 it('never returns an access-granting field from any tool', function () {
     $access = connectedAccess();
     $forbiddenKeys = ['members', 'email', 'key', 'extra_conf', 'object_cache_pro_license_key', 'phpmyadmin_url', 'filemanager_url', 'phpmyadmin_slug', 'sa_phpmyadmin_slug', 'filemanager_slug', 'sa_filemanager_slug', 'open_basedir', 'disabled_functions', 'root_password_authentication', 'permit_root_login', 'pma_auto_login', 'gitDeployment'];
-    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test', 'fake-admin@example.test', 'fake-user@example.test', 'fake-login-value', 'fake-license-value', 'fake-integrity-value', 'fake-transfer-key-1', 'fake-clone-key', 'fake-migration-key', 'fake-jail-value', 'fake-member-email', 'fake-gravatar-hash', 'fake-logo-address', 'fake-org-app-key', 'fake-org-extra-conf', 'fakeowner-user', 'fakeowner-group', 'fake-inner-name'];
+    $forbiddenValues = ['fake-extra_conf-value', 'fake-object_cache_pro_license_key-value', 'fake-phpmyadmin_slug-value', 'fake-sa_filemanager_slug-value', 'member@example.test', 'fake-env-value', 'fake-build-value', 'fake-nginx-conf-value', 'fake-script-value', 'fake-firewall-value', 'fake-alert-recipient@example.test', 'committer@example.test', 'fake-admin@example.test', 'fake-user@example.test', 'fake-login-value', 'fake-license-value', 'fake-integrity-value', 'fake-transfer-key-1', 'fake-clone-key', 'fake-migration-key', 'fake-jail-value', 'fake-member-email', 'fake-gravatar-hash', 'fake-logo-address', 'fake-org-app-key', 'fake-org-extra-conf', 'fakeowner-user', 'fakeowner-group', 'fake-inner-name', 'fake-zone-id-aaa', 'fake-drive-owner', 'fake-s3-owner', 'fake-git-owner', 'fake-dns-secret-value'];
 
     foreach (toolCases() as [$name, $arguments, $stubs]) {
         if ($name === 'list_backups') {

@@ -1,0 +1,205 @@
+<?php
+
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+// The Cloudflare DNS, backup setup and git account read tools. Shape, trimming and refusals are also covered by the
+// generic cases in ReadToolsTest (toolCases); this file checks what is specific to each tool.
+
+/** @return array<string, int> */
+function cfIds(): array
+{
+    return ['organization_id' => 7001, 'server_id' => 7002, 'application_id' => 7005];
+}
+
+/** Every part of the Cloudflare SSL answer, each with an exact pattern (a trailing `*` would swallow the sub-paths). */
+function cfSslFakes(array $overrides = []): array
+{
+    $base = '*/applications/7005/dns-manager/ssl';
+
+    return $overrides + [
+        "{$base}/tls-13" => Http::response(fixture('cloudflare_tls_13')),
+        "{$base}/tls-version" => Http::response(fixture('cloudflare_tls_version')),
+        "{$base}/https-redirect" => Http::response(fixture('cloudflare_https_redirect')),
+        "{$base}/https-rewrite" => Http::response(fixture('cloudflare_https_rewrite')),
+        "{$base}/edge-certificate" => Http::response(fixture('cloudflare_edge_certificates')),
+        $base => Http::response(fixture('cloudflare_ssl_mode')),
+    ];
+}
+
+// ---------------------------------------------------------------- list_dns_records
+
+it('lists the DNS records with the paging Cloudflare gives, and without the zone id', function () {
+    Http::fake(['*/dns-manager/dns-records*' => Http::response(fixture('dns_records'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_dns_records', cfIds()));
+
+    expect($data['items'])->toHaveCount(5)
+        ->and($data['items'][0])->toBe(['id' => 'rec-1', 'type' => 'A', 'name' => 'shop.example.test', 'content' => '203.0.113.10', 'ttl' => 1, 'proxied' => true])
+        ->and($data['items'][1])->toMatchArray(['type' => 'MX', 'priority' => 10])
+        ->and($data['page'])->toBe(1)->and($data['last_page'])->toBe(2)->and($data['total'])->toBe(15)->and($data['next_page'])->toBe(2);
+    expect(json_encode($data))->not->toContain('fake-zone-id-aaa');
+});
+
+it('keeps SPF and DKIM values whole and removes a secret-looking value', function () {
+    Http::fake(['*/dns-manager/dns-records*' => Http::response(fixture('dns_records'))]);
+
+    $items = toolData(callTool(connectedAccess(), 'list_dns_records', cfIds()))['items'];
+
+    expect($items[2]['content'])->toBe('v=spf1 include:_spf.example.test ~all')
+        ->and($items[3]['content'])->toStartWith('v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC')->not->toEndWith('…')
+        ->and($items[4]['content'])->toBe('api_key=[redacted]');
+});
+
+it('asks for the page it was given, and offers a next page only while Cloudflare reports one', function () {
+    $page = fixture('dns_records');
+    $page['result_info'] = ['page' => 2, 'per_page' => 10, 'count' => 5, 'total_count' => 15, 'total_pages' => 2];
+    Http::fake(['*/dns-manager/dns-records*' => Http::response($page)]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_dns_records', cfIds() + ['page' => 2]));
+
+    expect($data['page'])->toBe(2)->and($data['next_page'])->toBeNull()->and($data)->not->toHaveKey('notes');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/dns-manager/dns-records') && str_contains($r->url(), 'page=2'));
+});
+
+it('says so and offers no next page when ServerAvatar ignores the page number', function () {
+    Http::fake(['*/dns-manager/dns-records*' => Http::response(fixture('dns_records'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_dns_records', cfIds() + ['page' => 2]));
+
+    expect($data['page'])->toBe(1)->and($data['next_page'])->toBeNull()->and($data['notes'][0])->toContain('did not give page 2');
+});
+
+it('never asks for the Cloudflare connection itself, which holds the saved API token', function () {
+    $access = connectedAccess();
+    Http::fake(['*' => Http::response(fixture('dns_records'))]);
+    callTool($access, 'list_dns_records', cfIds());
+    Http::fake(cfSslFakes());
+    callTool($access, 'get_cloudflare_ssl', cfIds());
+
+    Http::assertNotSent(fn (Request $r) => str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/dns-manager'));
+    expect(Http::recorded())->not->toBeEmpty();
+});
+
+it('turns a success answer with only a message into an error, not an empty list', function () {
+    Http::fake(['*/dns-manager/dns-records*' => Http::response(['message' => 'Cloudflare is not connected for this application.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_dns_records', cfIds())))->toContain('Cloudflare is not connected for this application.');
+});
+
+it('warns that "not found" can mean Cloudflare is not connected', function () {
+    $access = connectedAccess();
+    Http::fake(['*' => Http::response(['message' => 'Record not found!'], 404)]);
+    $tools = collect(flow()->rpc($access, 'tools/list')->json('result.tools'))->keyBy('name');
+
+    expect(toolError(callTool($access, 'list_dns_records', cfIds())))->toContain('could not find')
+        ->and($tools['list_dns_records']['description'])->toContain('not connected')
+        ->and($tools['get_cloudflare_ssl']['description'])->toContain('not connected');
+});
+
+// ---------------------------------------------------------------- get_cloudflare_ssl
+
+it('shows the encryption mode, the settings and the edge certificates', function () {
+    Http::fake(cfSslFakes());
+
+    $data = toolData(callTool(connectedAccess(), 'get_cloudflare_ssl', cfIds()));
+
+    expect($data['ssl_mode'])->toBe('flexible')
+        ->and($data['tls_1_3'])->toBe(['value' => 'on', 'modified_on' => null, 'editable' => true])
+        ->and($data['min_tls_version']['value'])->toBe('1.1')
+        ->and($data['https_redirect'])->toBe(['value' => 'on', 'modified_on' => '2026-12-01T06:08:00.692315Z', 'editable' => true])
+        ->and($data['https_rewrites'])->toMatchArray(['value' => 'off', 'editable' => false])
+        ->and($data['edge_certificates'])->toBe([['id' => 'cert-1', 'type' => 'universal', 'status' => 'active', 'expires_on' => '2027-03-19T23:59:59.000000Z', 'hosts' => ['*.example.test', 'example.test']]])
+        ->and($data['notes'])->toBe([]);
+});
+
+it('still shows the rest when one part is refused, and says which', function () {
+    Http::fake(cfSslFakes(['*/applications/7005/dns-manager/ssl/tls-13' => Http::response(['message' => 'No'], 403)]));
+
+    $data = toolData(callTool(connectedAccess(), 'get_cloudflare_ssl', cfIds()));
+
+    expect($data['ssl_mode'])->toBe('flexible')->and($data)->not->toHaveKey('tls_1_3')
+        ->and($data['https_redirect']['value'])->toBe('on')->and($data['notes'][0])->toContain('tls 1 3 is not available');
+});
+
+it('turns a message-only mode answer into an error', function () {
+    Http::fake(['*' => Http::response(['message' => 'Invalid request!'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'get_cloudflare_ssl', cfIds())))->toContain('Invalid request!');
+});
+
+// ---------------------------------------------------------------- list_backup_storage_providers
+
+it('lists the cloud storage accounts without their email addresses', function () {
+    Http::fake(['*/cloud-storage-providers*' => Http::response(fixture('backup_storage_providers_paginated'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_backup_storage_providers', ['organization_id' => 7001]));
+
+    expect($data['items'])->toBe([['id' => 71, 'name' => 'Team Drive', 'provider' => 'gdrive'], ['id' => 72, 'name' => '', 'provider' => 'amazon_s3']])
+        ->and($data['total'])->toBe(2)->and($data['next_page'])->toBeNull();
+    expect(json_encode($data))->not->toContain('fake-drive-owner')->not->toContain('@example.test');
+});
+
+it('refuses a message-only answer from the provider list as an error', function () {
+    Http::fake(['*/cloud-storage-providers*' => Http::response(['message' => 'You cannot perform this action.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_backup_storage_providers', ['organization_id' => 7001])))->toContain('You cannot perform this action.');
+});
+
+// ---------------------------------------------------------------- get_backup_presets
+
+it('shows only the schedule and retention choices', function () {
+    Http::fake(['*/backups/presets' => Http::response(fixture('backup_presets'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'get_backup_presets', ['organization_id' => 7001, 'server_id' => 7002]));
+
+    expect($data)->toBe(['schedules' => ['Every Hour', 'Every Day', 'Every Week', 'Every Month'], 'retention_periods' => ['1 Month', '3 Months', '12 Months']]);
+});
+
+// ---------------------------------------------------------------- list_git_providers
+
+it('lists the connected git accounts without email, and never searches by email', function () {
+    Http::fake(['*/git-providers*' => Http::response(fixture('git_providers_paginated'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_git_providers', ['organization_id' => 7001, 'type' => 'github']));
+
+    expect($data['items'])->toBe([['id' => 3, 'provider' => 'bitbucket'], ['id' => 5, 'provider' => 'github']]);
+    expect(json_encode($data))->not->toContain('fake-git-owner');
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'type=github') && ! str_contains($r->url(), 'search='));
+});
+
+it('refuses an unknown git account type', function () {
+    Http::fake(['*' => Http::response(fixture('git_providers_paginated'))]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_git_providers', ['organization_id' => 7001, 'type' => 'svn'])))->not->toBe('');
+    Http::assertNothingSent();
+});
+
+// ---------------------------------------------------------------- list_git_repositories
+
+it('keeps the fields each provider uses to name a repository', function (string $fixture, array $first) {
+    Http::fake(['*/git-providers/5/repositories' => Http::response(fixture($fixture))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_git_repositories', ['organization_id' => 7001, 'git_provider_id' => 5]));
+
+    expect($data['items'][0])->toBe($first)->and($data['truncated'])->toBeFalse();
+})->with([
+    'github' => ['git_repositories_github', ['full_name' => 'octo/laravel-test', 'repository_name' => 'laravel-test', 'username' => 'octo', 'repository_id' => 459111152]],
+    'gitlab' => ['git_repositories_gitlab', ['full_name' => 'octo/demoproject', 'project_id' => 1111111]],
+    'bitbucket' => ['git_repositories_bitbucket', ['full_name' => 'octo/serveravatar-project', 'workspace_slug' => 'serveravatar', 'repository_slug' => 'serveravatar-test', 'repository_id' => '{438abff1-782e}']],
+]);
+
+it('caps a long repository list and gives the total', function () {
+    $repositories = array_map(fn (int $i) => ['project_id' => $i, 'repository_fullname' => "octo/repo-{$i}"], range(1, 250));
+    Http::fake(['*/git-providers/5/repositories' => Http::response(['gitRepositories' => $repositories])]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_git_repositories', ['organization_id' => 7001, 'git_provider_id' => 5]));
+
+    expect($data['items'])->toHaveCount(200)->and($data['total'])->toBe(250)->and($data['truncated'])->toBeTrue();
+});
+
+it('turns a message-only repository answer into an error', function () {
+    Http::fake(['*/git-providers/5/repositories' => Http::response(['message' => 'Git provider not connected.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_git_repositories', ['organization_id' => 7001, 'git_provider_id' => 5])))->toContain('Git provider not connected.');
+});

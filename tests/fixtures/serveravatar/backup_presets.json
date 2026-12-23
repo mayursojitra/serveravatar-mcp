@@ -1,0 +1,15 @@
+{
+    "databases": null,
+    "schedules": [
+        "Every Hour",
+        "Every Day",
+        "Every Week",
+        "Every Month"
+    ],
+    "retentionPeriod": [
+        "1 Month",
+        "3 Months",
+        "12 Months"
+    ],
+    "selectedDatabase": null
+}

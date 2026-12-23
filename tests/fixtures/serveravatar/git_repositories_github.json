@@ -1,0 +1,16 @@
+{
+    "gitRepositories": [
+        {
+            "repository_id": 459111152,
+            "username": "octo",
+            "repository_fullname": "octo/laravel-test",
+            "repository_name": "laravel-test"
+        },
+        {
+            "repository_id": 459111567,
+            "username": "octo",
+            "repository_fullname": "octo/test",
+            "repository_name": "test"
+        }
+    ]
+}

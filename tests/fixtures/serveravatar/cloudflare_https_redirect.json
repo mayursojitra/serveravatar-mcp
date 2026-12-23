@@ -1,0 +1,8 @@
+{
+    "response": {
+        "id": "always_use_https",
+        "value": "on",
+        "modified_on": "2026-12-01T06:08:00.692315Z",
+        "editable": true
+    }
+}

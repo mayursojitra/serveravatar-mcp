@@ -1,0 +1,8 @@
+{
+    "response": {
+        "id": "tls_1_3",
+        "value": "on",
+        "modified_on": null,
+        "editable": true
+    }
+}
