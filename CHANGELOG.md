@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Documentation and wording fixes after the first live run of the new read tools (2026-12-23, a new application on a test server).
+
+- **Which tools can be refused by role.** Run live with a team member's token, the four organization tools (`get_organization`, `list_organization_members`, `list_all_applications`, `list_all_databases`), `list_site_migrations`, `get_staging_area` and `list_site_clones` were refused by ServerAvatar (403); the answer says so plainly. Earlier notes only warned about the two organization-wide lists. `docs/tools.md` and the companion skill now say which tools were run live (`get_server_services`, `get_server_security`, `get_storage_details`, `list_application_files`, `get_fail2ban_jail`) and which are still unverified.
+- **A missing WordPress Toolkit add-on no longer says "Try again shortly".** ServerAvatar answers it with HTTP 500 and "Please purchase the WordPress toolkit add-on". The three WordPress tools now show that message and say it is a plan limit, not a temporary fault.
+- **`get_fail2ban_jail` says whether a jail is saved.** For an application without one, ServerAvatar answers `fail2ban: null` with its default templates. The result now has `custom_jail` (true or false), and the description says that when it is false the settings shown are the default template, not something in force.
+
 ## 1.1.0
 
 A feature release: optional two-factor sign-in, and 17 new read-only tools (41 tools in all, 33 of them read-only). Nothing that changes things was added. **There is a database migration** (three columns on `users` and a `two_factor_recovery_codes` table, no data is removed): take a database backup first, then upgrade the Docker image with `SERVERAVATAR_IMAGE` set to `:1.1` or `:1.1.0` and `docker compose pull && docker compose up -d`. If you installed from source, check out `v1.1.0` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md). Two-factor is optional and **off unless a user turns it on** (and `REQUIRE_TWO_FACTOR` stays `false` unless you set it). Read [Rolling back](docs/self-hosting.md#rolling-back) before you go back to 1.0.x. None of the new tools has been run against a real ServerAvatar account yet: they follow ServerAvatar's documentation and are tested against a faked ServerAvatar.

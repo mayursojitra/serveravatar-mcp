@@ -1,0 +1,5 @@
+{
+    "fail2ban": null,
+    "jail_template": "enabled = true\n\nfilter = demo\n\nlogpath = /home/user1/demo/logs/access*log\nmaxretry = 3\nbantime = 3600\nfindtime = 600\nport = http.https\n",
+    "filter_template": "failregex = ^<HOST> .* \"POST .*wp-login.php\n\nignoreregex =\n"
+}
