@@ -617,6 +617,77 @@ final class Trim
         return $out;
     }
 
+    // ------------------------------------------------------------ Cloudflare DNS, backup and git setup (reads)
+
+    /**
+     * One DNS record. The zone id is left out; the content (an address, a name or a text such as an SPF or DKIM value)
+     * is redacted and capped at 600 characters.
+     *
+     * @return array<string, mixed>
+     */
+    public static function dnsRecord(array $record): array
+    {
+        return self::mapped($record, ['id' => 'id', 'type' => 'type', 'name' => 'name', 'content' => 'content', 'ttl' => 'ttl', 'proxied' => 'proxied', 'priority' => 'priority'], 600);
+    }
+
+    /**
+     * One Cloudflare setting (TLS 1.3, minimum TLS version, HTTPS redirect or rewrites): its value, when it was last
+     * changed and whether it can be changed.
+     *
+     * @return array<string, mixed>
+     */
+    public static function cloudflareSetting(array $setting): array
+    {
+        return self::mapped($setting, ['value' => 'value', 'modified_on' => 'modified_on', 'editable' => 'editable'], 60);
+    }
+
+    /** @return array<string, mixed> */
+    public static function edgeCertificate(array $certificate): array
+    {
+        $out = self::mapped($certificate, ['id' => 'id', 'type' => 'type', 'status' => 'status', 'expires_on' => 'expires_on'], 80);
+
+        if (is_array($certificate['hosts'] ?? null)) {
+            $out['hosts'] = array_values(array_map(fn ($h) => self::text((string) $h, 120), array_slice(array_filter($certificate['hosts'], 'is_scalar'), 0, 20)));
+        }
+
+        return $out;
+    }
+
+    /**
+     * A connected cloud storage account (Google Drive, S3 and so on): its id, name and kind. The account's email
+     * address is left out.
+     *
+     * @return array<string, mixed>
+     */
+    public static function backupProvider(array $provider): array
+    {
+        return self::mapped($provider, ['id' => 'id', 'name' => 'name', 'provider' => 'provider'], 120);
+    }
+
+    /**
+     * A connected git account: its id and kind (github, gitlab or bitbucket). The account's email address is left out.
+     *
+     * @return array<string, mixed>
+     */
+    public static function gitProvider(array $provider): array
+    {
+        return self::mapped($provider, ['id' => 'id', 'provider' => 'provider'], 60);
+    }
+
+    /**
+     * A repository of a connected git account. ServerAvatar sends a different set of keys for each provider (GitHub: username
+     * and repository name; Bitbucket: workspace and repository slug; GitLab: project id), so all of them are kept when present.
+     *
+     * @return array<string, mixed>
+     */
+    public static function gitRepository(array $repository): array
+    {
+        return self::mapped($repository, [
+            'repository_fullname' => 'full_name', 'repository_name' => 'repository_name', 'username' => 'username',
+            'workspace_slug' => 'workspace_slug', 'repository_slug' => 'repository_slug', 'project_id' => 'project_id', 'repository_id' => 'repository_id',
+        ], 200);
+    }
+
     /**
      * Picks the named keys, renames them, and keeps numbers and booleans as they are; text is redacted and shortened.
      *

@@ -1,0 +1,57 @@
+{
+    "records": [
+        {
+            "id": "rec-1",
+            "zone_id": "fake-zone-id-aaa",
+            "type": "A",
+            "name": "shop.example.test",
+            "content": "203.0.113.10",
+            "ttl": 1,
+            "proxied": true
+        },
+        {
+            "id": "rec-2",
+            "zone_id": "fake-zone-id-aaa",
+            "type": "MX",
+            "name": "example.test",
+            "content": "mail.example.test",
+            "ttl": 3600,
+            "proxied": false,
+            "priority": 10
+        },
+        {
+            "id": "rec-3",
+            "zone_id": "fake-zone-id-aaa",
+            "type": "TXT",
+            "name": "example.test",
+            "content": "v=spf1 include:_spf.example.test ~all",
+            "ttl": 1,
+            "proxied": false
+        },
+        {
+            "id": "rec-4",
+            "zone_id": "fake-zone-id-aaa",
+            "type": "TXT",
+            "name": "mail._domainkey.example.test",
+            "content": "v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC",
+            "ttl": 1,
+            "proxied": false
+        },
+        {
+            "id": "rec-5",
+            "zone_id": "fake-zone-id-aaa",
+            "type": "TXT",
+            "name": "_verify.example.test",
+            "content": "api_key=fake-dns-secret-value",
+            "ttl": 1,
+            "proxied": false
+        }
+    ],
+    "result_info": {
+        "page": 1,
+        "per_page": 10,
+        "count": 5,
+        "total_count": 15,
+        "total_pages": 2
+    }
+}
