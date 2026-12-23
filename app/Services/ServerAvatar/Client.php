@@ -34,6 +34,8 @@ final class Client
 
     private const REPOSITORY_LIST_LIMIT = 200;
 
+    private const BRANCH_LIST_LIMIT = 200;
+
     /** A folder with more entries than this is counted, not listed in full. */
     private const FILE_LIST_LIMIT = 300;
 
@@ -726,6 +728,26 @@ final class Client
             'total' => $total,
             'items' => array_map(fn ($r) => is_array($r) ? Trim::gitRepository($r) : [], array_slice($repositories, 0, self::REPOSITORY_LIST_LIMIT)),
             'truncated' => $total > self::REPOSITORY_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * The branches of one repository of a connected git account. ServerAvatar asks for this with a POST that only reads,
+     * and each provider names the repository differently, so the caller passes only the fields of that provider.
+     *
+     * @param  array<string, int|string>  $repository  for example ['username' => ..., 'repository_name' => ...] (GitHub)
+     * @return array<string, mixed>
+     */
+    public function gitBranches(int $organizationId, int $gitProviderId, string $provider, array $repository): array
+    {
+        $data = $this->postRead("/organizations/{$organizationId}/git-providers/{$gitProviderId}/branches", ['provider' => $provider] + $repository);
+        $branches = array_values(array_filter($this->requirePart($data, 'gitBranches', 'the branches'), 'is_scalar'));
+        $total = count($branches);
+
+        return [
+            'total' => $total,
+            'branches' => array_map(fn ($b) => Trim::text((string) $b, 200), array_slice($branches, 0, self::BRANCH_LIST_LIMIT)),
+            'truncated' => $total > self::BRANCH_LIST_LIMIT,
         ];
     }
 
