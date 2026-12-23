@@ -35,6 +35,7 @@ use App\Mcp\Tools\ListDatabasesTool;
 use App\Mcp\Tools\ListDatabaseUsersTool;
 use App\Mcp\Tools\ListDnsRecordsTool;
 use App\Mcp\Tools\ListDomainsTool;
+use App\Mcp\Tools\ListGitBranchesTool;
 use App\Mcp\Tools\ListGitProvidersTool;
 use App\Mcp\Tools\ListGitRepositoriesTool;
 use App\Mcp\Tools\ListOrganizationMembersTool;
@@ -160,6 +161,7 @@ return [
         GetBackupPresetsTool::class,
         ListGitProvidersTool::class,
         ListGitRepositoriesTool::class,
+        ListGitBranchesTool::class,
         // Tools that change things. Action level: restart_server, control_supervisor. Full level: the rest.
         RestartServerTool::class,
         ControlSupervisorTool::class,

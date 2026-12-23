@@ -203,3 +203,53 @@ it('turns a message-only repository answer into an error', function () {
 
     expect(toolError(callTool(connectedAccess(), 'list_git_repositories', ['organization_id' => 7001, 'git_provider_id' => 5])))->toContain('Git provider not connected.');
 });
+
+// ---------------------------------------------------------------- list_git_branches
+
+it('sends only the fields of the chosen provider and lists the branches', function (array $arguments, array $body) {
+    Http::fake(['*/git-providers/5/branches' => Http::response(fixture('git_branches'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_git_branches', ['organization_id' => 7001, 'git_provider_id' => 5] + $arguments));
+
+    expect($data)->toBe(['total' => 3, 'branches' => ['main', 'develop', 'feature/login'], 'truncated' => false]);
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/organizations/7001/git-providers/5/branches') && $r->data() === $body);
+})->with([
+    'github' => [['provider' => 'github', 'username' => 'octo', 'repository_name' => 'laravel-test', 'project_id' => 9], ['provider' => 'github', 'username' => 'octo', 'repository_name' => 'laravel-test']],
+    'gitlab' => [['provider' => 'gitlab', 'project_id' => 1111111, 'username' => 'ignored'], ['provider' => 'gitlab', 'project_id' => 1111111]],
+    'bitbucket' => [['provider' => 'bitbucket', 'workspace_slug' => 'serveravatar', 'repository_slug' => 'serveravatar-test'], ['provider' => 'bitbucket', 'workspace_slug' => 'serveravatar', 'repository_slug' => 'serveravatar-test']],
+]);
+
+it('refuses a call without the fields its provider needs, before anything is sent', function (array $arguments) {
+    Http::fake(['*' => Http::response(fixture('git_branches'))]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_git_branches', ['organization_id' => 7001, 'git_provider_id' => 5] + $arguments)))->not->toBe('');
+    Http::assertNothingSent();
+})->with([
+    'github without a repository' => [['provider' => 'github', 'username' => 'octo']],
+    'gitlab without a project' => [['provider' => 'gitlab', 'username' => 'octo', 'repository_name' => 'x']],
+    'bitbucket without a slug' => [['provider' => 'bitbucket', 'workspace_slug' => 'serveravatar']],
+    'an unknown provider' => [['provider' => 'svn']],
+    'a name with a slash' => [['provider' => 'github', 'username' => 'octo/../x', 'repository_name' => 'y']],
+]);
+
+it('caps a long branch list and gives the total', function () {
+    Http::fake(['*/git-providers/5/branches' => Http::response(['gitBranches' => array_map(fn (int $i) => "branch-{$i}", range(1, 250))])]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_git_branches', ['organization_id' => 7001, 'git_provider_id' => 5, 'provider' => 'gitlab', 'project_id' => 1]));
+
+    expect($data['branches'])->toHaveCount(200)->and($data['total'])->toBe(250)->and($data['truncated'])->toBeTrue();
+});
+
+it('turns a message-only branch answer into an error', function () {
+    Http::fake(['*/git-providers/5/branches' => Http::response(['message' => 'Repository not found.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_git_branches', ['organization_id' => 7001, 'git_provider_id' => 5, 'provider' => 'gitlab', 'project_id' => 1])))->toContain('Repository not found.');
+});
+
+it('lists list_git_branches as read-only, idempotent and open-world, with the provider and ids required', function () {
+    $tool = collect(flow()->rpc(connectedAccess(), 'tools/list')->json('result.tools'))->firstWhere('name', 'list_git_branches');
+
+    expect($tool['annotations'])->toMatchArray(['readOnlyHint' => true, 'idempotentHint' => true, 'openWorldHint' => true])
+        ->and($tool['inputSchema']['required'])->toContain('organization_id', 'git_provider_id', 'provider')
+        ->and($tool['inputSchema']['properties']['provider']['enum'])->toBe(['github', 'bitbucket', 'gitlab']);
+});

@@ -1,0 +1,7 @@
+{
+    "gitBranches": [
+        "main",
+        "develop",
+        "feature/login"
+    ]
+}

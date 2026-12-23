@@ -71,10 +71,10 @@ function fakeServerAvatar(array $stubs): void
 
 // ---------------------------------------------------------------- listing and annotations
 
-it('lists every read tool, plus the local list_application_types, at the read level', function () {
+it('lists every read tool, plus the local list_application_types and list_git_branches (it takes text arguments, so it has its own tests), at the read level', function () {
     $tools = collect(flow()->rpc(connectedAccess(), 'tools/list')->json('result.tools'))->keyBy('name');
 
-    expect($tools->keys()->diff(['ping', 'list_application_types'])->sort()->values()->all())->toBe(collect(toolCases())->keys()->sort()->values()->all());
+    expect($tools->keys()->diff(['ping', 'list_application_types', 'list_git_branches'])->sort()->values()->all())->toBe(collect(toolCases())->keys()->sort()->values()->all());
 });
 
 it('marks every read tool read-only, idempotent and open-world, with described, required ids', function (string $name, array $arguments) {
