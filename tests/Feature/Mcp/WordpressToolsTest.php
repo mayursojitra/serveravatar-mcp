@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 // The WordPress Toolkit read tools. Their shape, trimming and refusals are also covered by the generic cases in
 // ReadToolsTest (toolCases); this file checks what is specific to each tool. The Toolkit is a paid ServerAvatar
@@ -95,7 +96,17 @@ it('returns the add-on message whatever status ServerAvatar answers it with', fu
     foreach (['get_wordpress_status', 'list_wordpress_extensions', 'check_wordpress_integrity'] as $tool) {
         expect(toolError(callTool($access, $tool, wpIds())))->toContain('Please purchase the WordPress toolkit add-on');
     }
-})->with([402, 403, 422, 200]);
+})->with([402, 403, 422, 200, 500]);
+
+it('does not tell the user to try again when a missing add-on is answered with HTTP 500', function () {
+    $access = connectedAccess();
+    Sleep::fake();
+    Http::fake(['*' => Http::response(fixture('wp_addon_missing'), 500)]);
+
+    $error = toolError(callTool($access, 'get_wordpress_status', wpIds()));
+
+    expect($error)->toContain('Please purchase the WordPress toolkit add-on')->toContain('plan or add-on limit')->not->toContain('Try again shortly');
+});
 
 it('does not hide a rejected token behind a note', function () {
     $user = User::factory()->create();

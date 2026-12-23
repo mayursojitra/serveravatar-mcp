@@ -22,7 +22,7 @@ class GetFail2banJailTool extends ServerAvatarTool
 
     protected string $title = 'Show the fail2ban jail of an application';
 
-    protected string $description = 'Shows the custom fail2ban jail of one application, if it has one: the jail name, the jail settings (for example max retries, ban time and find time) and the filter patterns it matches in the access log (for example repeated wp-login.php attempts). For the server\'s SSH fail2ban settings call get_server_security. A "not found" answer can also mean that the application has no custom jail. This only reads: it cannot ban, unban or change a jail.';
+    protected string $description = 'Shows the fail2ban jail of one application: the jail name, the jail settings (for example max retries, ban time and find time) and the filter patterns it matches in the access log (for example repeated wp-login.php attempts). "custom_jail" is true when a jail was saved for the application; when it is false the application has none yet and the settings shown are ServerAvatar\'s default template, not something in force. For the server\'s SSH fail2ban settings call get_server_security. A "not found" answer can also mean that the application has no jail. This only reads: it cannot ban, unban or change a jail.';
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array

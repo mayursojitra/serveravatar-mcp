@@ -66,7 +66,8 @@ There are no delete tools, no server creation, no file manager, no firewall chan
 ## Errors, in plain words
 
 - "token rejected" (401): the saved token expired or was revoked; replace it on the app's token page.
-- "refused" (403): the role of the token's owner in ServerAvatar does not allow it, or `list_backups` is not allowed for that role. Ask an organization owner. Do not try to work around it.
+- "refused" (403): the role of the token's owner in ServerAvatar does not allow it. Seen live for `list_backups`, the organization tools (`get_organization`, `list_organization_members`, `list_all_applications`, `list_all_databases`), `list_site_migrations`, `get_staging_area` and `list_site_clones`. Say so, use the per-server tools where there are any, or ask an organization owner. Do not try to work around it.
+- "plan or add-on limit" (HTTP 500 with a message about purchasing an add-on, for example the WordPress Toolkit): retrying will not help; tell the user the add-on is needed on their ServerAvatar account.
 - "rate limit": wait a minute.
 - A missing-argument error is usually a missing `organization_id` or `server_id`; fix it and retry once.
 

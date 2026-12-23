@@ -605,6 +605,8 @@ final class Trim
     {
         $jail = is_array($data['fail2ban'] ?? null) ? $data['fail2ban'] : [];
         $out = self::mapped($jail, ['id' => 'id', 'jail_name' => 'jail_name'], 120);
+        // A live application without a saved jail answered `fail2ban: null` with the default templates, so say which it is.
+        $out['custom_jail'] = isset($jail['id']);
 
         foreach (['jail_template' => 'jail_settings', 'filter_template' => 'filter_settings'] as $from => $to) {
             if (isset($data[$from]) && is_string($data[$from])) {

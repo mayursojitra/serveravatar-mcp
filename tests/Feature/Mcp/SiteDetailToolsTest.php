@@ -140,13 +140,23 @@ it('shows the jail settings and filter patterns, with secret-looking values remo
     expect($data['jail_name'])->toBe('testfail')->and($data['id'])->toBe(20)
         ->and($data['jail_settings'])->toContain('maxretry = 3')->toContain('bantime = 3600')
         ->and($data['filter_settings'])->toContain('wp-login.php')->toContain('xmlrpc.php');
+    expect($data['custom_jail'])->toBeTrue();
     expect(json_encode($data))->not->toContain('fake-jail-value');
 });
 
-it('answers "not found" when the application has no custom jail, which its description warns about', function () {
+it('says there is no saved jail when ServerAvatar answers the default templates with fail2ban null (seen live)', function () {
+    Http::fake(['*/applications/7005/fail2ban' => Http::response(fixture('fail2ban_jail_none'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'get_fail2ban_jail', siteIds()));
+
+    expect($data['custom_jail'])->toBeFalse()->and($data)->not->toHaveKey('jail_name')->not->toHaveKey('id')
+        ->and($data['jail_settings'])->toContain('maxretry = 3')->and($data['filter_settings'])->toContain('wp-login.php');
+});
+
+it('answers "not found" when the application has no jail, which its description warns about', function () {
     Http::fake(['*/applications/7005/fail2ban' => Http::response(['message' => 'Record not found!'], 404)]);
     $access = connectedAccess();
 
     expect(toolError(callTool($access, 'get_fail2ban_jail', siteIds())))->toContain('could not find');
-    expect(collect(flow()->rpc($access, 'tools/list')->json('result.tools'))->firstWhere('name', 'get_fail2ban_jail')['description'])->toContain('no custom jail');
+    expect(collect(flow()->rpc($access, 'tools/list')->json('result.tools'))->firstWhere('name', 'get_fail2ban_jail')['description'])->toContain('has no jail')->toContain('custom_jail');
 });

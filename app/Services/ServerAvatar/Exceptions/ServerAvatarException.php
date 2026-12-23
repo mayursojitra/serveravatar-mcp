@@ -36,9 +36,16 @@ class ServerAvatarException extends RuntimeException
             $status === 404 => new NotFound('ServerAvatar could not find that. Check the organization, server or application id.', $status),
             $status === 422 => new ValidationFailed('ServerAvatar rejected the request: '.self::firstError($errors, $apiMessage), $status, $errors),
             $status === 429 => new RateLimited('ServerAvatar\'s rate limit was reached. Wait a minute and try again.', $status, [], $retryAfter),
+            $status >= 500 && self::isPlanLimit($apiMessage) => new ServerError("ServerAvatar answered HTTP {$status}. It said: {$apiMessage} This looks like a plan or add-on limit on the ServerAvatar account, not a temporary fault, so trying again will not help.", $status),
             $status >= 500 => new ServerError("ServerAvatar had a problem (HTTP {$status}).".($apiMessage !== '' ? " It said: {$apiMessage}" : '').' Try again shortly.', $status),
             default => new self("ServerAvatar answered with an unexpected status (HTTP {$status}).{$sayings}", $status),
         };
+    }
+
+    /** ServerAvatar answers a missing paid add-on (the WordPress Toolkit, for one) with HTTP 500 and a message about buying it. */
+    private static function isPlanLimit(string $message): bool
+    {
+        return preg_match('/\b(purchase|add-?on|upgrade|subscri(?:be|ption))\b/i', $message) === 1;
     }
 
     /** @param  array<string, mixed>  $errors */
