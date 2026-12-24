@@ -59,6 +59,21 @@ This was tested end to end against a local install (`http://localhost:8080`, Doc
 - **Claude Code:** copy the folder to `~/.claude/skills/serveravatar-mcp/` (or into a project's `.claude/skills/`).
 - **claude.ai:** zip the `serveravatar-mcp` folder and upload it under Settings, Capabilities, Skills.
 
+## Ready-made prompts
+
+The server also offers four prompts, for clients that support them (in Claude Code, type `/` and look for the server's name):
+
+| Prompt | Arguments | What it asks the AI to do |
+| --- | --- | --- |
+| `account_overview` | `organization` (optional) | List the servers with their load, disk and number of applications, and what needs attention |
+| `diagnose_server` | `server`, `problem` (optional) | Find out why a server is slow or failing, from its load, services, disk and logs |
+| `check_site` | `site` (a domain or application name) | Check one site: application, domains, SSL, server, and WordPress or Git where it applies |
+| `review_ssl` | `server` (optional) | List the applications of a server with their certificates, the most urgent first |
+
+They tell the AI to read only, and a prompt calls nothing by itself. A prompt is still only text for the AI: what a connection can really do is set by its permission level.
+
+The skill above is also available as the MCP resource `serveravatar://guide`. Not every client shows prompts and resources.
+
 ## If something goes wrong
 
 - **The page says `400 Invalid host`.** The address in the browser or connector is not the one in `APP_URL` (or `TRUSTED_HOSTS`). Fix `APP_URL` in `.env` (a tunnel address changes every time the tunnel restarts) and run `php artisan config:clear`.
