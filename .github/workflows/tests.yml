@@ -65,5 +65,6 @@ jobs:
           php artisan key:generate
 
       # Database settings come from phpunit.xml (MySQL service above, user root, no password).
+      # Each process uses its own database (serveravatar_mcp_test_test_1 and so on), created by Laravel.
       - name: Run tests
-        run: vendor/bin/pest
+        run: vendor/bin/pest --parallel --processes=4

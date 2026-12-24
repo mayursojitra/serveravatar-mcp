@@ -74,6 +74,7 @@ Tests run on their own database, because they wipe it:
 ```bash
 mysql -uroot -e "CREATE DATABASE serveravatar_mcp_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 vendor/bin/pest          # backend tests (Vite is faked, no build needed; signing keys are created if missing; no test can reach the real ServerAvatar API)
+vendor/bin/pest --parallel --processes=4   # the same tests, faster; creates the databases serveravatar_mcp_test_test_1 to _4 and leaves them there
 
 # Optional, read-only checks against the real ServerAvatar API (skipped unless a token is given):
 SERVERAVATAR_TOKEN=your-token vendor/bin/pest tests/Integration

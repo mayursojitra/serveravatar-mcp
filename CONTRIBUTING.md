@@ -9,7 +9,7 @@ Follow **Development setup** in the [README](README.md). Tests run on their own 
 ## Before you open a pull request
 
 ```bash
-vendor/bin/pest                                   # all tests must pass
+vendor/bin/pest                                   # all tests must pass (add --parallel --processes=4 to run them faster)
 vendor/bin/pint --test                            # PHP style (run vendor/bin/pint to fix)
 npm run format:check && npx eslint . && npx tsc --noEmit
 npm run build
