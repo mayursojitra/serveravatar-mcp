@@ -1,5 +1,10 @@
 <?php
 
+use App\Mcp\Prompts\AccountOverviewPrompt;
+use App\Mcp\Prompts\CheckSitePrompt;
+use App\Mcp\Prompts\DiagnoseServerPrompt;
+use App\Mcp\Prompts\ReviewSslPrompt;
+use App\Mcp\Resources\GuideResource;
 use App\Mcp\Tools\AddDomainTool;
 use App\Mcp\Tools\CheckWordpressIntegrityTool;
 use App\Mcp\Tools\ControlSupervisorTool;
@@ -171,5 +176,17 @@ return [
         UpdateDatabaseUserTool::class,
         CreateCronjobTool::class,
         CreateApplicationTool::class,
+    ],
+
+    // Ready-made requests and reading material served on /mcp next to the tools. None of them calls ServerAvatar.
+    'mcp_prompts' => [
+        AccountOverviewPrompt::class,
+        DiagnoseServerPrompt::class,
+        CheckSitePrompt::class,
+        ReviewSslPrompt::class,
+    ],
+
+    'mcp_resources' => [
+        GuideResource::class,
     ],
 ];

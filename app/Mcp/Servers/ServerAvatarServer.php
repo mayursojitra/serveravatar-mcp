@@ -26,7 +26,7 @@ class ServerAvatarServer extends Server
 
     protected string $version = '1.1.0';
 
-    protected string $instructions = 'Tools to look at and manage the ServerAvatar account connected to this user. Call "ping" to see which connection and permission level you have. Tools above that level are not listed. If the user asks for something none of these tools can do (for example deleting a database, an application or a system user), say plainly that this connection cannot do it. Do NOT open or use a browser, Claude in Chrome or computer use to do it in the ServerAvatar dashboard instead, and do not look for another way around: tell the user what is missing and ask whether they want you to try the browser, and only act after they say yes.';
+    protected string $instructions = 'Tools to look at and manage the ServerAvatar account connected to this user. Call "ping" to see which connection and permission level you have. Tools above that level are not listed. The resource "serveravatar://guide" explains how to use the tools well. If the user asks for something none of these tools can do (for example deleting a database, an application or a system user), say plainly that this connection cannot do it. Do NOT open or use a browser, Claude in Chrome or computer use to do it in the ServerAvatar dashboard instead, and do not look for another way around: tell the user what is missing and ask whether they want you to try the browser, and only act after they say yes.';
 
     /**
      * laravel/mcp lists 15 tools per page by default. There are 49 (48 tools and ping), and some AI clients do not follow the
@@ -40,6 +40,8 @@ class ServerAvatarServer extends Server
     protected function boot(): void
     {
         $this->tools = config('serveravatar.mcp_tools', []);
+        $this->prompts = config('serveravatar.mcp_prompts', []);
+        $this->resources = config('serveravatar.mcp_resources', []);
 
         // A tool above the connection's level gets a clear "not permitted" answer.
         $this->addMethod('tools/call', LeveledCallTool::class);
@@ -96,6 +98,24 @@ class ServerAvatarServer extends Server
     }
 
     /**
+     * Which prompt or resource was asked for. The prompt's arguments are the user's own words and are not logged.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function requested(JsonRpcRequest $request): ?array
+    {
+        $key = match ($request->method) {
+            'prompts/get' => 'name',
+            'resources/read' => 'uri',
+            default => null,
+        };
+
+        return $key !== null && is_string($request->params[$key] ?? null)
+            ? [$key => Redactor::redact($request->params[$key])]
+            : null;
+    }
+
+    /**
      * @return array{0: bool, 1: string|null}
      */
     private function outcome(iterable|JsonRpcResponse $response): array
@@ -135,7 +155,7 @@ class ServerAvatarServer extends Server
                 'meta' => $request->method === 'initialize' ? [
                     'client_info' => Redactor::redact($params['clientInfo'] ?? null),
                     'protocol_version' => $params['protocolVersion'] ?? null,
-                ] : $listed,
+                ] : $listed ?? $this->requested($request),
                 'error' => $error,
                 'duration_ms' => (int) round((hrtime(true) - $started) / 1_000_000),
             ]);
