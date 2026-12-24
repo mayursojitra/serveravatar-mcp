@@ -5,7 +5,7 @@
 # Put an HTTPS reverse proxy in front of port 8080 (see docs/self-hosting.md).
 #
 # To run the published image instead of building it, set SERVERAVATAR_IMAGE in .env, for example
-#   SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.1
+#   SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.2
 # and use `docker compose pull && docker compose up -d` (no build, no source checkout needed).
 
 x-app: &app
