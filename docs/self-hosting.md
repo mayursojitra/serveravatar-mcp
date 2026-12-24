@@ -87,7 +87,7 @@ With Docker, built from source: `git pull && docker compose up -d --build` (the 
 
 ### Rolling back
 
-Prefer fixing forward. The 1.0 line no longer gets fixes (1.0.3 has dependencies with published security advisories), so a rollback to 1.0.x is only a short-term step while you sort out a problem with 1.1. If you roll back to a 1.0.x version after running 1.1.0 or later, know what you give up:
+Prefer fixing forward. The 1.0 line no longer gets fixes (1.0.3 has dependencies with published security advisories), so a rollback to 1.0.x is only a short-term step while you sort out a problem with a newer version. If you roll back to a 1.0.x version after running 1.1.0 or later, know what you give up:
 
 - **Two-factor sign-in stops working.** An older version starts on the migrated database without complaint, but it does not know about the second step: users sign in with the password alone, and `REQUIRE_TWO_FACTOR` is ignored. While rolled back, keep the app off the open internet (behind a VPN or an IP allowlist) and move forward again as soon as you can.
 - **Nothing is lost.** The secrets and recovery codes stay in the database, so when you upgrade again the second step is asked for again.
@@ -125,7 +125,7 @@ The compose file on `main` works with every published image: it only passes sett
 Fill in `.env` as in the steps above (generate `APP_KEY` and `DB_PASSWORD` with the two `echo` commands, and set `APP_URL`), and uncomment the image line with the version you chose:
 
 ```
-SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.1.0
+SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.2.0
 ```
 
 Then:
@@ -136,7 +136,7 @@ docker compose up -d
 docker compose exec app php artisan serveravatar:create-admin you@example.com --name="Your Name"
 ```
 
-**Pin a version.** Use an exact version (`:1.1.0`) or a minor line (`:1.1`, which gets fixes only), not `:latest`. The `:1.0` line is no longer maintained and stays at 1.0.3. The app migrates its database every time a new version starts, so `latest` can change your database schema without you asking for it. Pre-releases (such as `1.1.0-rc.1`) are published under their exact version only, never under `1.1` or `latest`.
+**Pin a version.** Use an exact version (`:1.2.0`) or a minor line (`:1.2`, which gets fixes only), not `:latest`. The `:1.0` line is no longer maintained and stays at 1.0.3. The app migrates its database every time a new version starts, so `latest` can change your database schema without you asking for it. Pre-releases (such as `1.2.0-rc.1`) are published under their exact version only, never under `1.2` or `latest`.
 
 #### Updating the published image
 

@@ -14,9 +14,9 @@ You will get an acknowledgement, and the fix and a credited advisory once it is 
 
 ## Supported versions
 
-Only the latest release line is supported (today: 1.1.x). Fixes land on the default branch first.
+Only the latest release line is supported (today: 1.2.x). Fixes land on the default branch first.
 
-**The 1.0 line gets no more fixes.** Its last release, 1.0.3, ships some dependencies that now have published security advisories, and no 1.0.4 will follow. The `:1.0` image tag stays at 1.0.3. If you run 1.0.x, upgrade to 1.1 (read the [changelog](CHANGELOG.md) first: it adds a database migration, so back up the database before you upgrade).
+**The 1.0 line gets no more fixes.** Its last release, 1.0.3, ships some dependencies that now have published security advisories, and no 1.0.4 will follow. The `:1.0` image tag stays at 1.0.3. If you run 1.0.x, upgrade to 1.2 (read the [changelog](CHANGELOG.md) first: 1.1.0 added a database migration, so back up the database before you upgrade).
 
 ## How credentials are protected
 
