@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
+
+A patch release: the pages fit a phone screen, the collapsed sidebar is usable, one value is reported the same way everywhere, and the dependencies are up to date. There are no new tools and no database migration if you come from 1.1.0 or later; if you come from 1.0.x, read the 1.1.0 notes below and take a database backup first. To upgrade the Docker image, set `SERVERAVATAR_IMAGE` in `.env` to `:1.2` or `:1.2.1` and run `docker compose pull && docker compose up -d`. If you installed from source, check out `v1.2.1` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md). Existing accounts and saved ServerAvatar tokens keep working.
 
 - **Pages fit a phone screen.** Dashboard, Connections, Activity and Admin → Users were wider than a phone, so the whole page moved sideways. Now only the tables scroll sideways, inside their own box, and the long setup commands on the Connections page wrap.
 - **Names on the collapsed sidebar.** When the sidebar is collapsed to icons, pointing at an icon or moving to it with the keyboard shows its name. For admins, the **Activity** icon can be clicked again in that state: the hidden "Admin" heading lay on top of it.
-- **`restart_required` is always true or false.** `get_server_usage` passed on ServerAvatar's word (such as "no" or "true") while `get_server` and `list_servers` passed on 0 or 1. All three now give true or false. The two values come from different ServerAvatar answers and can disagree, as one live server showed; the tool descriptions, the `diagnose_server` prompt and the companion skill now tell the AI to report both when they do.
-- **Dependency updates.** `laravel/framework` 12.78.0, `laravel/mcp` 1.4.0, `laravel/passport` 13.15.0 and two development packages, and 19 JavaScript packages.
+- **`restart_required` is always true or false.** `get_server_usage` passed on ServerAvatar's word (such as "no" or "true") while `get_server` and `list_servers` passed on 0 or 1. All three now give true or false. The two values come from different ServerAvatar answers and can disagree, as one live server showed; the tool descriptions, the `diagnose_server` prompt and the companion skill now tell the AI to report both when they do. Which of the two is right in that case is not known yet.
+- **Dependency updates.** `laravel/framework` 12.78.0, `laravel/mcp` 1.4.0, `laravel/passport` 13.15.0 and two development packages, and 19 JavaScript packages. Signing in, connecting, choosing a permission level and calling read tools were tried with claude.ai on these versions (2027-01-01), and revoking connections in the app.
 
 ## 1.2.0
 
