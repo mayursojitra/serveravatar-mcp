@@ -660,6 +660,38 @@ final class Trim
     }
 
     /**
+     * A backup, current or archived. Never the backup hash, the file ids in the cloud storage or the price. Sizes are
+     * as ServerAvatar reports them: the documentation gives no unit.
+     *
+     * @return array<string, mixed>
+     */
+    public static function backup(array $backup): array
+    {
+        $out = self::mapped($backup, [
+            'id' => 'id', 'status' => 'status', 'server_id' => 'server_id', 'application_id' => 'application_id', 'application_name' => 'application_name',
+            'primary_domain' => 'primary_domain', 'database_id' => 'database_id', 'database_name' => 'database_name', 'provider' => 'provider',
+            'application_size' => 'application_size', 'database_size' => 'database_size', 'total_application_size' => 'total_application_size',
+            'total_database_size' => 'total_database_size', 'application_available_in_cloudstorage' => 'application_file_in_cloud_storage',
+            'database_available_in_cloudstorage' => 'database_file_in_cloud_storage', 'created_at' => 'created_at', 'expires_at' => 'expires_at',
+        ], 200);
+
+        // The list of current backups puts the names in nested records.
+        foreach (['application' => 'application_name', 'database' => 'database_name', 'backup_configuration' => 'configuration_name'] as $from => $to) {
+            if (! isset($out[$to]) && is_string($backup[$from]['name'] ?? null)) {
+                $out[$to] = self::text($backup[$from]['name'], 200);
+            }
+        }
+
+        return self::booleans($out, ['application_file_in_cloud_storage', 'database_file_in_cloud_storage']);
+    }
+
+    /** @return array<string, mixed> */
+    public static function deletedServer(array $server): array
+    {
+        return self::mapped($server, ['id' => 'id', 'name' => 'name', 'ip' => 'ip', 'deleted_at' => 'deleted_at'], 200);
+    }
+
+    /**
      * A connected cloud storage account (Google Drive, S3 and so on): its id, name and kind. The account's email
      * address is left out.
      *

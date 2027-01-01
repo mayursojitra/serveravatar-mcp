@@ -1,0 +1,39 @@
+{
+    "current_page": 1,
+    "data": [
+        {
+            "id": 7911,
+            "backup_config_id": 7912,
+            "organization_id": 7001,
+            "cloud_storage_provider_id": 71,
+            "application_id": 7913,
+            "database_id": 7914,
+            "backup_hash": "fake-backup-hash",
+            "application_extension": ".tar.gz",
+            "database_extension": ".sql.gz",
+            "price": 0,
+            "application_size": 0,
+            "database_size": 0,
+            "total_application_size": 505.28,
+            "total_database_size": 0,
+            "status": "Completed",
+            "application_file_id": "fake-cloud-file-id",
+            "database_file_id": null,
+            "application_available_in_cloudstorage": 1,
+            "database_available_in_cloudstorage": 0,
+            "expires_at": null,
+            "created_at": "2026-11-15 20:48:39",
+            "updated_at": "2026-11-15 20:48:39",
+            "deleted_at": null,
+            "application_name": "oldshop",
+            "primary_domain": "oldshop.example.test",
+            "database_name": "oldshop_db",
+            "provider": "Google Drive",
+            "totalSize": 0,
+            "next_backup_at": "2026-12-01 01:44:43"
+        }
+    ],
+    "last_page": 2,
+    "per_page": 9,
+    "total": 10
+}

@@ -36,6 +36,8 @@ final class Client
 
     private const BRANCH_LIST_LIMIT = 200;
 
+    private const DELETED_SERVER_LIST_LIMIT = 200;
+
     /** A folder with more entries than this is counted, not listed in full. */
     private const FILE_LIST_LIMIT = 300;
 
@@ -257,14 +259,18 @@ final class Client
     }
 
     /**
-     * Backups of an organization. The response key and the item shape have not been seen (the role used
-     * for testing is refused), so the page is found under whichever key holds it.
+     * Backups of an organization. The documentation shows the page at the top level. That has not been seen live (the
+     * role used for testing is refused), so a page under another key is still found.
      *
      * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
      */
     public function backups(int $organizationId, int $page = 1): array
     {
         $data = $this->get("/organizations/{$organizationId}/backups", ['pagination' => 1, 'page' => max(1, $page)]);
+
+        if (is_array($data['data'] ?? null)) {
+            return $this->paged($data, $page, Trim::backup(...));
+        }
 
         foreach ($data as $block) {
             if (is_array($block) && array_key_exists('data', $block) && is_array($block['data'])) {
@@ -276,6 +282,34 @@ final class Client
         $items = isset($list[0]) && array_is_list($list[0]) ? $list[0] : [];
 
         return ['items' => array_map(fn ($i) => is_array($i) ? Trim::loose($i) : [], $items), 'page' => 1, 'last_page' => 1, 'total' => count($items)];
+    }
+
+    /**
+     * The servers that were deleted from an organization. ServerAvatar does not page this list, so it is capped and the total is given.
+     *
+     * @return array{total: int, deleted_servers: list<array<string, mixed>>, truncated: bool}
+     */
+    public function deletedServers(int $organizationId): array
+    {
+        $servers = array_values($this->requirePart($this->get("/organizations/{$organizationId}/backups/deleted-server"), 'servers', 'the deleted servers'));
+        $total = count($servers);
+
+        return [
+            'total' => $total,
+            'deleted_servers' => array_map(fn ($s) => is_array($s) ? Trim::deletedServer($s) : [], array_slice($servers, 0, self::DELETED_SERVER_LIST_LIMIT)),
+            'truncated' => $total > self::DELETED_SERVER_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * The archived backups of one kind. ServerAvatar does not say which server they came from.
+     *
+     * @param  string  $type  application, database or filesystem
+     * @return array{items: list<array<string, mixed>>, page: int, last_page: int, total: int}
+     */
+    public function archivedBackups(int $organizationId, string $type, int $page = 1): array
+    {
+        return $this->topLevelPage("/organizations/{$organizationId}/backups/archive/{$type}", $page, Trim::backup(...));
     }
 
     // ------------------------------------------------------------ organization views (reads)

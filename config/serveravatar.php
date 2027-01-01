@@ -33,6 +33,7 @@ use App\Mcp\Tools\ListAllDatabasesTool;
 use App\Mcp\Tools\ListApplicationFilesTool;
 use App\Mcp\Tools\ListApplicationsTool;
 use App\Mcp\Tools\ListApplicationTypesTool;
+use App\Mcp\Tools\ListArchivedBackupsTool;
 use App\Mcp\Tools\ListBackupsTool;
 use App\Mcp\Tools\ListBackupStorageProvidersTool;
 use App\Mcp\Tools\ListCronjobsTool;
@@ -164,6 +165,7 @@ return [
         GetCloudflareSslTool::class,
         ListBackupStorageProvidersTool::class,
         GetBackupPresetsTool::class,
+        ListArchivedBackupsTool::class,
         ListGitProvidersTool::class,
         ListGitRepositoriesTool::class,
         ListGitBranchesTool::class,

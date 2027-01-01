@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **New read tool `list_archived_backups`** (49 tools in all, 41 of them read-only). It lists the deleted servers of an organization and, for `application`, `database` or `filesystem`, the archived backups, so you can see what may still be recoverable. It cannot restore or download anything. ServerAvatar does not say which server an archived backup came from. Built from ServerAvatar's documentation and tested against a faked ServerAvatar; **not yet run against a real account**, and it can be refused for a role without backup access.
+- **`list_backups` shows every page.** The documented answer has its page numbers at the top level, which the tool did not read, so it gave the first page and never said there was more. It now also gives the application, database and configuration names, and no longer passes on the backup hash and the cloud file ids. Tested against the documented answer, not yet live.
+
 ## 1.2.1
 
 A patch release: the pages fit a phone screen, the collapsed sidebar is usable, one value is reported the same way everywhere, and the dependencies are up to date. There are no new tools and no database migration if you come from 1.1.0 or later; if you come from 1.0.x, read the 1.1.0 notes below and take a database backup first. To upgrade the Docker image, set `SERVERAVATAR_IMAGE` in `.env` to `:1.2` or `:1.2.1` and run `docker compose pull && docker compose up -d`. If you installed from source, check out `v1.2.1` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md). Existing accounts and saved ServerAvatar tokens keep working.
