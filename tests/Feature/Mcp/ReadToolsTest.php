@@ -50,6 +50,7 @@ function toolCases(): array
         'list_site_migrations' => ['list_site_migrations', $s, ['*/site-migrations*' => 'site_migrations_paginated'], 'items'],
         'list_application_files' => ['list_application_files', $a, ['*/file-managers*' => 'file_list'], 'items'],
         'get_fail2ban_jail' => ['get_fail2ban_jail', $a, ['*/applications/'.A.'/fail2ban' => 'fail2ban_jail'], 'jail_name'],
+        'list_fail2ban_ips' => ['list_fail2ban_ips', $s, ['*/fail2ban/22/ban/ips' => 'fail2ban_ips', '*/servers/'.S.'/fail2ban' => 'fail2ban_ssh'], 'ips'],
         'get_organization' => ['get_organization', $o, ['*/organizations/'.O => 'organization_show'], 'organization'],
         'list_organization_members' => ['list_organization_members', $o, ['*/members*' => 'organization_members_paginated'], 'items'],
         'list_all_applications' => ['list_all_applications', $o, ['*/organizations/'.O.'/applications*' => 'organization_applications_paginated'], 'items'],

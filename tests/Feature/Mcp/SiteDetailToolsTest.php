@@ -166,3 +166,93 @@ it('answers "not found" when the application has no jail, which its description 
     expect(toolError(callTool($access, 'get_fail2ban_jail', siteIds())))->toContain('could not find');
     expect(collect(flow()->rpc($access, 'tools/list')->json('result.tools'))->firstWhere('name', 'get_fail2ban_jail')['description'])->toContain('has no jail')->toContain('custom_jail');
 });
+
+// ---------------------------------------------------------------- list_fail2ban_ips
+
+it('looks up the SSH jail itself and lists the addresses it has banned', function () {
+    Http::fake(['*/fail2ban/22/ban/ips' => Http::response(fixture('fail2ban_ips')), '*/servers/7002/fail2ban' => Http::response(fixture('fail2ban_ssh'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002]));
+
+    expect($data)->toBe([
+        'jail' => ['for' => 'ssh', 'id' => 22],
+        'list' => 'banned',
+        'total' => 4,
+        'ips' => ['192.0.2.16', '198.51.100.87', '2001:db8::7', '203.0.113.0/24'],
+        'truncated' => false,
+    ]);
+    expect(Http::recorded()->map(fn (array $pair) => $pair[0]->method().' '.parse_url($pair[0]->url(), PHP_URL_PATH))->all())
+        ->toBe(['GET /organizations/7001/servers/7002/fail2ban', 'GET /organizations/7001/servers/7002/fail2ban/22/ban/ips']);
+});
+
+it('reads the jail of an application and its ignored addresses when asked', function () {
+    Http::fake(['*/fail2ban/20/ignore/ips' => Http::response(['ips' => ['192.0.2.1']]), '*/applications/7005/fail2ban' => Http::response(fixture('fail2ban_jail'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_fail2ban_ips', siteIds() + ['list' => 'ignored']));
+
+    expect($data['jail'])->toBe(['for' => 'application', 'id' => 20, 'name' => 'testfail'])
+        ->and($data['list'])->toBe('ignored')->and($data['ips'])->toBe(['192.0.2.1']);
+});
+
+it('answers an empty list when nothing is banned', function () {
+    Http::fake(['*/ban/ips' => Http::response(['ips' => []]), '*/servers/7002/fail2ban' => Http::response(fixture('fail2ban_ssh'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002]));
+
+    expect($data['total'])->toBe(0)->and($data['ips'])->toBe([])->and($data['truncated'])->toBeFalse();
+});
+
+it('says fail2ban is not set up for SSH and does not ask for a list', function (array $body, int $status) {
+    Http::fake(['*/servers/7002/fail2ban' => Http::response($body, $status)]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002])))->toContain('not set up for SSH');
+    Http::assertSentCount(1);
+})->with([
+    'not found' => [['message' => 'Record not found!'], 404],
+    'null setting' => [['setting' => null], 200],
+    'empty setting' => [['setting' => []], 200],
+    'an id that is not a number' => [['setting' => ['id' => '1/../x']], 200],
+]);
+
+it('says an application has no jail of its own instead of reading another one', function () {
+    Http::fake(['*/applications/7005/fail2ban' => Http::response(fixture('fail2ban_jail_none'))]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_fail2ban_ips', siteIds())))->toContain('no fail2ban jail of its own');
+    Http::assertSentCount(1);
+});
+
+it('does not pass off a missing or unreadable address list as an empty one', function (array $body, int $status, string $expected) {
+    Http::fake(['*/ban/ips' => Http::response($body, $status), '*/servers/7002/fail2ban' => Http::response(fixture('fail2ban_ssh'))]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002])))->toContain($expected);
+})->with([
+    'not found' => [['message' => 'Record not found!'], 404, 'does not mean that the list is empty'],
+    'a message only' => [['message' => 'Invalid request!'], 200, 'Invalid request!'],
+    'refused by role' => [['message' => 'No'], 403, 'does not have permission'],
+]);
+
+it('reports a rejected token from either fail2ban request', function (array $stubs) {
+    Http::fake(array_map(fn (array $r) => Http::response(...$r), $stubs));
+
+    expect(toolError(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002])))->toContain('rejected the saved API token');
+})->with([
+    'the jail' => [['*/servers/7002/fail2ban' => [['message' => 'Unauthenticated.'], 401]]],
+    'the list' => [['*/ban/ips' => [['message' => 'Unauthenticated.'], 401], '*/servers/7002/fail2ban' => [['setting' => ['id' => 22]], 200]]],
+]);
+
+it('counts a very long list, returns the first 500 and leaves out entries that are not text', function () {
+    $ips = array_map(fn (int $i) => '10.0.'.intdiv($i, 250).'.'.($i % 250), range(0, 599));
+    Http::fake(['*/ban/ips' => Http::response(['ips' => [...$ips, null, ['x' => 1], '']]), '*/servers/7002/fail2ban' => Http::response(fixture('fail2ban_ssh'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_fail2ban_ips', ['organization_id' => 7001, 'server_id' => 7002]));
+
+    expect($data['total'])->toBe(600)->and($data['ips'])->toHaveCount(500)->and($data['truncated'])->toBeTrue();
+});
+
+it('refuses an unknown list or a bad application id before calling ServerAvatar', function (array $bad) {
+    Http::fake();
+
+    toolError(callTool(connectedAccess(), 'list_fail2ban_ips', $bad + ['organization_id' => 7001, 'server_id' => 7002]));
+
+    Http::assertNothingSent();
+})->with(['unknown list' => [['list' => 'ban/../x']], 'text id' => [['application_id' => 'abc']], 'zero id' => [['application_id' => 0]]]);
