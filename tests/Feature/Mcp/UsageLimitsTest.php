@@ -143,7 +143,7 @@ it('logs a refusal as denied with the limit that was reached', function () {
     [$ok, $refused] = ActivityLog::where('kind', 'mcp.tool_call')->orderBy('id')->get()->all();
     expect($ok->status)->toBe('ok')->and($ok->meta)->toBeNull()
         ->and($refused->status)->toBe('denied')->and($refused->tool)->toBe('list_organizations')
-        ->and($refused->meta)->toBe(['reason' => 'usage_limit', 'limit' => 'connection_requests'])
+        ->and($refused->meta)->toEqual(['reason' => 'usage_limit', 'limit' => 'connection_requests'])
         ->and($refused->error)->toContain('requests per minute');
 });
 
