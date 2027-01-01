@@ -71,6 +71,7 @@ All 13 read tools were run against a real account with 7 servers. Findings:
 - `list_backups` returns 403 for a member-role token. The tool turns it into a plain permission message.
 - Cron jobs were seen live (id, server_id, system_user, name, schedule, command, custom_scheduling, enabled, created_at). Supervisors came back empty, so their item shape is still a generic guess. Backups were refused, so theirs is too.
 - An application's `system_user` object includes the system user's login **password**. The tool keeps only id, username and group. Tests now fail if any result has a key that looks like a credential.
+- **Restart required is reported in two places that can disagree.** The server record (`GET /servers` and `GET /servers/{s}`) has `restart_required` as 0 or 1; the usage answer has `serverInfo.restartRequired` as a word (the documentation shows `no`, a live server sent `true`). On that server the record said 0 at the same time. Which of the two is right is not known yet. The tools turn both into true or false, keep both, and tell the AI to report both when they differ.
 - Server status and summary can be refused separately from the server record; the tool then returns the server with a note.
 
 ## Write endpoints, live check on a test server (M5)

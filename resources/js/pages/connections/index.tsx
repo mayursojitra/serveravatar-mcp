@@ -148,12 +148,12 @@ export default function Connections({
                             </li>
                             <li>
                                 <span className="text-foreground font-medium">Claude Code:</span>{' '}
-                                <code className="text-xs">claude mcp add --transport http serveravatar {mcpUrl}</code>, then run{' '}
+                                <code className="text-xs break-all">claude mcp add --transport http serveravatar {mcpUrl}</code>, then run{' '}
                                 <code className="text-xs">/mcp</code> to sign in.
                             </li>
                             <li>
                                 <span className="text-foreground font-medium">Cursor:</span> add{' '}
-                                <code className="text-xs">{`{"mcpServers": {"serveravatar": {"url": "${mcpUrl}"}}}`}</code> to{' '}
+                                <code className="text-xs break-all">{`{"mcpServers": {"serveravatar": {"url": "${mcpUrl}"}}}`}</code> to{' '}
                                 <code className="text-xs">~/.cursor/mcp.json</code>, then connect it in Cursor&apos;s MCP settings.
                             </li>
                         </ul>

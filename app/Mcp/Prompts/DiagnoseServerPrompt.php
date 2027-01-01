@@ -30,7 +30,7 @@ class DiagnoseServerPrompt extends ReadOnlyPrompt
             {$problem}
 
             1. Find the server with `list_organizations` and `list_servers`. If no name matches, or several do, ask me.
-            2. Check `get_server`, `get_server_usage` and `get_server_services` (stopped services, load against the alert thresholds).
+            2. Check `get_server`, `get_server_usage` and `get_server_services` (stopped services, load against the alert thresholds). If the first two disagree on whether a restart is required, tell me both values.
             3. Check the logs with `get_server_logs`: first without a file name to list the files, then the last lines of the ones that fit the problem.
             4. If the disk is nearly full, use `get_storage_details`.
             5. Tell me the most likely cause, the evidence for it (figures and log lines), how sure you are, and what you would do next. Keep what you saw apart from what you suspect.

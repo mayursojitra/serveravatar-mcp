@@ -11,7 +11,7 @@ The first 16 ServerAvatar read tools are built and were run against a real accou
 | `list_organizations` | GET `/organizations` | Entry point. Returns id and name only, never members. Verified. |
 | `list_servers` | GET `/O/servers?pagination=1` | Paged with `page`. Verified. |
 | `get_server` | GET `/O/S`, `/O/S/status`, `/O/S/summary` | Merged and trimmed; no admin-tool links. Verified. |
-| `get_server_usage` | GET `/O/S/usage` | CPU load, memory, disk, uptime. Verified. |
+| `get_server_usage` | GET `/O/S/usage` | CPU load, memory, disk, uptime, restart required. Verified. `restart_required` is true or false here and in `get_server` and `list_servers`, but it comes from two different ServerAvatar answers that can disagree (see [api-notes.md](api-notes.md)). |
 | `get_server_logs` | GET `/O/S/logs`, POST `/O/S/logs` | Two steps: call without `log` to list the files, then with `log` (and `lines`, 1 to 500, default 100) for the tail of one. The name must be one the server lists. Output is capped at 20 KB and secrets in log lines are redacted. Verified (a 13,000-line syslog came back as its last lines). |
 | `list_applications` | GET `/O/S/applications?pagination=1` | Needs `server_id`. The organization-level list can 403. Verified. |
 | `get_application` | GET `/O/S/A` | Trim configuration and the license key. Verified. |
