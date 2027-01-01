@@ -125,7 +125,7 @@ The compose file on `main` works with every published image: it only passes sett
 Fill in `.env` as in the steps above (generate `APP_KEY` and `DB_PASSWORD` with the two `echo` commands, and set `APP_URL`), and uncomment the image line with the version you chose:
 
 ```
-SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.2.1
+SERVERAVATAR_IMAGE=ghcr.io/mayursojitra/serveravatar-mcp:1.3.0
 ```
 
 Then:
@@ -136,7 +136,7 @@ docker compose up -d
 docker compose exec app php artisan serveravatar:create-admin you@example.com --name="Your Name"
 ```
 
-**Pin a version.** Use an exact version (`:1.2.1`) or a minor line (`:1.2`, which gets fixes only), not `:latest`. The `:1.0` line is no longer maintained and stays at 1.0.3. The app migrates its database every time a new version starts, so `latest` can change your database schema without you asking for it. Pre-releases (such as `1.2.0-rc.1`) are published under their exact version only, never under `1.2` or `latest`.
+**Pin a version.** Use an exact version (`:1.3.0`) or a minor line (`:1.3`, which gets fixes only), not `:latest`. The `:1.0` line is no longer maintained and stays at 1.0.3. The app migrates its database every time a new version starts, so `latest` can change your database schema without you asking for it. Pre-releases (such as `1.2.0-rc.1`) are published under their exact version only, never under `1.2` or `latest`.
 
 #### Updating the published image
 
