@@ -4,6 +4,7 @@ namespace App\Services\ServerAvatar;
 
 use App\Services\ServerAvatar\Exceptions\AuthenticationFailed;
 use App\Services\ServerAvatar\Exceptions\ConnectionFailed;
+use App\Services\ServerAvatar\Exceptions\NotFound;
 use App\Services\ServerAvatar\Exceptions\RequestTimedOut;
 use App\Services\ServerAvatar\Exceptions\ServerAvatarException;
 use App\Services\ServerAvatar\Exceptions\ServerError;
@@ -37,6 +38,9 @@ final class Client
     private const BRANCH_LIST_LIMIT = 200;
 
     private const DELETED_SERVER_LIST_LIMIT = 200;
+
+    /** A fail2ban list with more addresses than this is counted, not listed in full. */
+    private const FAIL2BAN_IP_LIST_LIMIT = 500;
 
     /** A folder with more entries than this is counted, not listed in full. */
     private const FILE_LIST_LIMIT = 300;
@@ -860,6 +864,75 @@ final class Client
     public function fail2banJail(int $organizationId, int $serverId, int $applicationId): array
     {
         return Trim::fail2banJail($this->get("/organizations/{$organizationId}/servers/{$serverId}/applications/{$applicationId}/fail2ban"));
+    }
+
+    /**
+     * The addresses a fail2ban jail has banned or ignores. The path needs the id of the jail, so it is looked up
+     * first: the SSH jail of the server, or the jail saved for an application. That these ids are the ones the path
+     * wants follows from the documentation and has not been seen live, so a "not found" for the list itself gets its
+     * own message and can never pass for "nothing is banned".
+     *
+     * @param  'banned'|'ignored'  $list
+     * @return array<string, mixed>
+     */
+    public function fail2banIps(int $organizationId, int $serverId, ?int $applicationId = null, string $list = 'banned'): array
+    {
+        // The list becomes part of the URL path, so only the two known words may ever get there.
+        $type = ['banned' => 'ban', 'ignored' => 'ignore'][$list] ?? throw new \InvalidArgumentException('Unknown fail2ban list.');
+        $base = "/organizations/{$organizationId}/servers/{$serverId}";
+        $jail = $this->fail2banJailRecord($base, $applicationId);
+
+        try {
+            $data = $this->get("{$base}/fail2ban/{$jail['id']}/{$type}/ips");
+        } catch (NotFound) {
+            throw new ServerAvatarException("The jail exists (id {$jail['id']}), but ServerAvatar could not find its list of {$list} addresses. This does not mean that the list is empty.");
+        }
+
+        $ips = array_values(array_filter($this->requirePart($data, 'ips', "the {$list} addresses"), fn ($ip) => is_string($ip) && trim($ip) !== ''));
+        $total = count($ips);
+
+        return [
+            'jail' => $jail,
+            'list' => $list,
+            'total' => $total,
+            // Not only plain addresses: an ignored entry may also be a range or a host name.
+            'ips' => array_map(fn (string $ip) => Trim::text(trim($ip), 100), array_slice($ips, 0, self::FAIL2BAN_IP_LIST_LIMIT)),
+            'truncated' => $total > self::FAIL2BAN_IP_LIST_LIMIT,
+        ];
+    }
+
+    /**
+     * Which jail to read: its id, and whether it guards SSH or one application.
+     *
+     * @return array<string, mixed>
+     */
+    private function fail2banJailRecord(string $base, ?int $applicationId): array
+    {
+        $missing = $applicationId === null
+            ? 'Fail2ban is not set up for SSH on this server, so there is no list of addresses.'
+            : 'This application has no fail2ban jail of its own, so there is no list of addresses. Leave out application_id to read the SSH jail of the server.';
+
+        try {
+            $data = $applicationId === null
+                ? $this->get("{$base}/fail2ban")['setting'] ?? null
+                : $this->get("{$base}/applications/{$applicationId}/fail2ban")['fail2ban'] ?? null;
+        } catch (NotFound) {
+            throw new NotFound("{$missing} (ServerAvatar answered \"not found\", which can also mean a wrong id.)", 404);
+        }
+
+        $id = is_array($data) ? filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+
+        if ($id === false) {
+            throw new ServerAvatarException($missing);
+        }
+
+        $jail = ['for' => $applicationId === null ? 'ssh' : 'application', 'id' => $id];
+
+        if (is_string($data['jail_name'] ?? null)) {
+            $jail['name'] = Trim::text($data['jail_name'], 120);
+        }
+
+        return $jail;
     }
 
     // ------------------------------------------------------------ changes (nothing here is repeated after an error)

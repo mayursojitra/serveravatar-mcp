@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- **New read tool `list_archived_backups`** (49 tools in all, 41 of them read-only). It lists the deleted servers of an organization and, for `application`, `database` or `filesystem`, the archived backups, so you can see what may still be recoverable. It cannot restore or download anything. ServerAvatar does not say which server an archived backup came from. Built from ServerAvatar's documentation and tested against a faked ServerAvatar; **not yet run against a real account**, and it can be refused for a role without backup access.
-- **`list_backups` shows every page.** The documented answer has its page numbers at the top level, which the tool did not read, so it gave the first page and never said there was more. It now also gives the application, database and configuration names, and no longer passes on the backup hash and the cloud file ids. Tested against the documented answer, not yet live.
+- **New read tool `list_fail2ban_ips`** (50 tools in all, 42 of them read-only). It lists the addresses fail2ban has banned on a server right now, or the ones it never bans, for the SSH jail or for the jail of one application. It cannot ban or unban. Built from ServerAvatar's documentation and tested against a faked ServerAvatar; **not yet run against a real account**.
+- **New read tool `list_archived_backups`.** It lists the deleted servers of an organization and, for `application`, `database` or `filesystem`, the archived backups, so you can see what may still be recoverable. It cannot restore or download anything. ServerAvatar does not say which server an archived backup came from. Built from ServerAvatar's documentation and tested against a faked ServerAvatar. Run live with claude.ai (2027-01-01) it was refused, because that token's role has no backup access, and the answer said so; **it has not returned real data yet**.
+- **`list_backups` shows every page.** The documented answer has its page numbers at the top level, which the tool did not read, so it gave the first page and never said there was more. It now also gives the application, database and configuration names, and no longer passes on the backup hash and the cloud file ids. Tested against the documented answer; live it was refused for the same reason.
 
 ## 1.2.1
 

@@ -41,6 +41,7 @@ use App\Mcp\Tools\ListDatabasesTool;
 use App\Mcp\Tools\ListDatabaseUsersTool;
 use App\Mcp\Tools\ListDnsRecordsTool;
 use App\Mcp\Tools\ListDomainsTool;
+use App\Mcp\Tools\ListFail2banIpsTool;
 use App\Mcp\Tools\ListGitBranchesTool;
 use App\Mcp\Tools\ListGitProvidersTool;
 use App\Mcp\Tools\ListGitRepositoriesTool;
@@ -155,6 +156,7 @@ return [
         ListSiteMigrationsTool::class,
         ListApplicationFilesTool::class,
         GetFail2banJailTool::class,
+        ListFail2banIpsTool::class,
         // The organization as a whole (read only).
         GetOrganizationTool::class,
         ListOrganizationMembersTool::class,

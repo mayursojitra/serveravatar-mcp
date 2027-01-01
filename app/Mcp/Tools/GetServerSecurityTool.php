@@ -22,7 +22,7 @@ class GetServerSecurityTool extends ServerAvatarTool
 
     protected string $title = 'Show a server\'s firewall and fail2ban';
 
-    protected string $description = 'Shows the firewall rules of one server (ports, protocol, address and what each rule is for; one page at a time) and its SSH fail2ban settings (ban time, find time, maximum retries). Fail2ban is reported as not available when it was never set up, and the firewall rules are still returned. This only reads: it cannot change a rule.';
+    protected string $description = 'Shows the firewall rules of one server (ports, protocol, address and what each rule is for; one page at a time) and its SSH fail2ban settings (ban time, find time, maximum retries). Fail2ban is reported as not available when it was never set up, and the firewall rules are still returned. For the addresses fail2ban has banned call list_fail2ban_ips. This only reads: it cannot change a rule.';
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
