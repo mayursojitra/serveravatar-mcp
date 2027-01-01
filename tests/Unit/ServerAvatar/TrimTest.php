@@ -96,6 +96,30 @@ it('keeps only plain values of a record whose shape is unknown', function () {
     expect($out)->toBe(['id' => 1, 'name' => 'worker', 'cmd' => 'go --token=[redacted]']);
 });
 
+it('turns every form of the restart flag into true or false, in the server record and in usage', function (mixed $sent, mixed $shown) {
+    expect(Trim::server(['id' => 1, 'restart_required' => $sent])['restart_required'])->toBe($shown)
+        ->and(Trim::usage(['serverInfo' => ['restartRequired' => $sent]])['restart_required'])->toBe($shown);
+})->with([
+    'word no' => ['no', false],
+    'word yes' => ['yes', true],
+    'word false' => ['false', false],
+    'word true' => ['true', true],
+    'capitals' => ['True', true],
+    'number 0' => [0, false],
+    'number 1' => [1, true],
+    'text 0' => ['0', false],
+    'text 1' => ['1', true],
+    'boolean false' => [false, false],
+    'boolean true' => [true, true],
+    'unknown word stays as it came' => ['pending', 'pending'],
+]);
+
+it('leaves the restart flag out when ServerAvatar does not send it', function () {
+    expect(Trim::server(['id' => 1]))->not->toHaveKey('restart_required')
+        ->and(Trim::usage(['serverInfo' => []]))->not->toHaveKey('restart_required')
+        ->and(Trim::usage([]))->not->toHaveKey('restart_required');
+});
+
 it('reshapes usage and the setup status', function () {
     $usage = Trim::usage(fixture('server_usage'));
     expect($usage)->toHaveKeys(['disk', 'memory', 'swap', 'load', 'load_five_minute', 'cores', 'uptime'])->not->toHaveKey('serverInfo');

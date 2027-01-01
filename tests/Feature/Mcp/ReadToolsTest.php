@@ -166,7 +166,8 @@ it('shows server resource use', function () {
     $data = toolData(callTool($access, 'get_server_usage', ['organization_id' => O, 'server_id' => S]));
 
     expect($data['usage'])->toHaveKeys(['disk', 'memory', 'swap', 'load', 'cores', 'uptime'])
-        ->and($data['usage']['disk'])->toHaveKeys(['total', 'usage_in_percentage']);
+        ->and($data['usage']['disk'])->toHaveKeys(['total', 'usage_in_percentage'])
+        ->and($data['usage']['restart_required'])->toBeFalse();
 });
 
 it('lists applications with the server id the next tool needs', function () {

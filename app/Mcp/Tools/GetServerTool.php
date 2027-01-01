@@ -22,7 +22,7 @@ class GetServerTool extends ServerAvatarTool
 
     protected string $title = 'Show a server';
 
-    protected string $description = 'Shows one server in detail: its record, its setup status checklist, and counts of system users, applications, databases and cron jobs. Get the ids from list_servers first.';
+    protected string $description = 'Shows one server in detail: its record, its setup status checklist, and counts of system users, applications, databases and cron jobs. Get the ids from list_servers first. Its restart_required can disagree with the one in get_server_usage: check both before saying whether a restart is needed.';
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array

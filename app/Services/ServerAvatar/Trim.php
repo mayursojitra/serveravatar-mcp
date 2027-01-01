@@ -89,11 +89,17 @@ final class Trim
             $server['php_versions'] = is_array($decoded) ? $decoded : [];
         }
 
-        return self::only($server, [
+        $trimmed = self::only($server, [
             'id', 'name', 'hostname', 'ip', 'provider_name', 'operating_system', 'version', 'arch', 'cores',
             'web_server', 'database_type', 'php_versions', 'timezone', 'agent_status', 'health_status',
             'health_message', 'restart_required', 'applications_count', 'created_at',
         ]);
+
+        if (array_key_exists('restart_required', $trimmed)) {
+            $trimmed['restart_required'] = self::yesNo($trimmed['restart_required']);
+        }
+
+        return $trimmed;
     }
 
     /** One application in a list. Carries server_id, which the other tools need. */
@@ -259,7 +265,7 @@ final class Trim
             'load_five_minute' => $usage['fiveMinServerLoad'] ?? null,
             'cores' => $usage['cores'] ?? null,
             'uptime' => $usage['serverUptime'] ?? null,
-            'restart_required' => $info['restartRequired'] ?? null,
+            'restart_required' => self::yesNo($info['restartRequired'] ?? null),
             'timezone' => $info['timezone'] ?? null,
         ], fn ($v) => $v !== null);
     }
@@ -736,6 +742,19 @@ final class Trim
         $text = Redactor::redactText($text);
 
         return mb_strlen($text) > $max ? mb_substr($text, 0, $max).'…' : $text;
+    }
+
+    /**
+     * A flag that ServerAvatar sends as 0/1 in one answer and as a word ("yes", "no", "true") in another.
+     * A plain cast would turn "no" into true. A value it does not know is returned as it came, not guessed.
+     */
+    private static function yesNo(mixed $value): mixed
+    {
+        return match (is_string($value) ? strtolower(trim($value)) : $value) {
+            true, 1, '1', 'true', 'yes' => true,
+            false, 0, '0', 'false', 'no' => false,
+            default => $value,
+        };
     }
 
     /**

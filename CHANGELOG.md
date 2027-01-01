@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Pages fit a phone screen.** Dashboard, Connections, Activity and Admin → Users were wider than a phone, so the whole page moved sideways. Now only the tables scroll sideways, inside their own box, and the long setup commands on the Connections page wrap.
+- **Names on the collapsed sidebar.** When the sidebar is collapsed to icons, pointing at an icon or moving to it with the keyboard shows its name. For admins, the **Activity** icon can be clicked again in that state: the hidden "Admin" heading lay on top of it.
+- **`restart_required` is always true or false.** `get_server_usage` passed on ServerAvatar's word (such as "no" or "true") while `get_server` and `list_servers` passed on 0 or 1. All three now give true or false. The two values come from different ServerAvatar answers and can disagree, as one live server showed; the tool descriptions, the `diagnose_server` prompt and the companion skill now tell the AI to report both when they do.
+- **Dependency updates.** `laravel/framework` 12.78.0, `laravel/mcp` 1.4.0, `laravel/passport` 13.15.0 and two development packages, and 19 JavaScript packages.
+
 ## 1.2.0
 
 A feature release: seven new read-only tools (48 tools in all, 40 of them read-only), four ready-made prompts, a guide that AI clients can read, and clearer messages after the first live run of the 1.1.0 read tools (2026-12-23, a new application on a test server). Nothing that changes things was added. **There is no new database migration** if you come from 1.1.0; if you come from 1.0.x, read the 1.1.0 notes below and take a database backup first. To upgrade the Docker image, set `SERVERAVATAR_IMAGE` in `.env` to `:1.2` or `:1.2.0` and run `docker compose pull && docker compose up -d`. If you installed from source, check out `v1.2.0` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md). Of the seven new tools, only `get_backup_presets` has returned real data from a live account so far; [docs/tools.md](docs/tools.md) says which tools were run live.

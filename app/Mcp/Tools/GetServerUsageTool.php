@@ -22,7 +22,7 @@ class GetServerUsageTool extends ServerAvatarTool
 
     protected string $title = 'Show server resource use';
 
-    protected string $description = 'Shows the live resource use of one server: disk, memory, swap, CPU load, cores, uptime, and whether a restart is required. Values are as ServerAvatar reports them.';
+    protected string $description = 'Shows the live resource use of one server: disk, memory, swap, CPU load, cores, uptime, and whether a restart is required. Values are as ServerAvatar reports them. Its restart_required comes from a different ServerAvatar answer than the one in get_server and list_servers, and the two can disagree: if they do, tell the user both.';
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
