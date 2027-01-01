@@ -105,6 +105,15 @@ return [
         'token_writes' => (int) env('TOKEN_WRITE_RATE_LIMIT', 10),
     ],
 
+    // What an AI client may use before its next tool call is refused with a message it can read (App\Mcp\UsageLimits).
+    // Requests are those sent to ServerAvatar, per minute; changes are calls of the tools that change something, per
+    // hour and per user. 0 turns a limit off.
+    'usage_limits' => [
+        'connection_requests' => (int) env('MCP_CONNECTION_REQUESTS_PER_MINUTE', 60),
+        'user_requests' => (int) env('MCP_USER_REQUESTS_PER_MINUTE', 100),
+        'changes' => (int) env('MCP_CHANGES_PER_HOUR', 20),
+    ],
+
     // The ServerAvatar API the saved tokens are used against (FR-7).
     'api' => [
         'base_url' => env('SERVERAVATAR_API_URL', 'https://api.serveravatar.com'),

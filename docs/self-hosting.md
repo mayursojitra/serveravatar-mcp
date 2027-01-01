@@ -120,7 +120,7 @@ curl -fsSLO https://raw.githubusercontent.com/mayursojitra/serveravatar-mcp/main
 curl -fsSL https://raw.githubusercontent.com/mayursojitra/serveravatar-mcp/main/.env.docker.example -o .env
 ```
 
-The compose file on `main` works with every published image: it only passes settings that the images already read. If a release ever needs a change to it, the changelog says so.
+The compose file on `main` works with every published image: an older image ignores a setting it does not know. If a release ever needs a change to it, the changelog says so.
 
 Fill in `.env` as in the steps above (generate `APP_KEY` and `DB_PASSWORD` with the two `echo` commands, and set `APP_URL`), and uncomment the image line with the version you chose:
 

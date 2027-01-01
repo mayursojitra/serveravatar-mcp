@@ -65,7 +65,7 @@ claude.ai calls your server from the internet, so it needs a public **HTTPS** ad
 3. Open `https://that-address/.well-known/oauth-authorization-server` and check that every URL in it starts with exactly `https://that-address/`. A URL starting with `http://` means `TRUSTED_PROXIES` is not set correctly; a different host means the tunnel rewrites the Host header.
 4. Add `https://that-address/mcp` as a custom connector in claude.ai and approve it.
 
-Settings in `.env` (see `.env.example`): `SERVERAVATAR_API_URL` (the API address), `SERVERAVATAR_TIMEOUT`, `SERVERAVATAR_SLOW_TIMEOUT` (for creating applications) and `SERVERAVATAR_MAX_RETRIES` for calls to ServerAvatar, `MCP_REDIRECT_DOMAINS` limits where a client may be sent after approval (never `*`), `OAUTH_ACCESS_TOKEN_MINUTES` and `OAUTH_REFRESH_TOKEN_DAYS` set token lifetimes, `MCP_RATE_LIMIT` and `OAUTH_REGISTER_RATE_LIMIT` set request limits.
+Settings in `.env` (see `.env.example`): `SERVERAVATAR_API_URL` (the API address), `SERVERAVATAR_TIMEOUT`, `SERVERAVATAR_SLOW_TIMEOUT` (for creating applications) and `SERVERAVATAR_MAX_RETRIES` for calls to ServerAvatar, `MCP_REDIRECT_DOMAINS` limits where a client may be sent after approval (never `*`), `OAUTH_ACCESS_TOKEN_MINUTES` and `OAUTH_REFRESH_TOKEN_DAYS` set token lifetimes, `MCP_RATE_LIMIT` and `OAUTH_REGISTER_RATE_LIMIT` set request limits, `MCP_CONNECTION_REQUESTS_PER_MINUTE`, `MCP_USER_REQUESTS_PER_MINUTE` and `MCP_CHANGES_PER_HOUR` limit what the connected AI clients may use (see [docs/oauth.md](docs/oauth.md#usage-limits)).
 
 ## Tests and checks
 

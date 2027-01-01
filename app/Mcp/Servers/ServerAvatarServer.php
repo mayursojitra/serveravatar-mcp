@@ -146,9 +146,10 @@ class ServerAvatarServer extends Server
         try {
             $connection = app(McpConnection::class);
             $isCall = $request->method === 'tools/call';
+            $limit = $connection->limitReached;
             $params = $request->params;
 
-            ActivityLogger::log($this->kindFor($request->method), $status, $connection->user, [
+            ActivityLogger::log($this->kindFor($request->method), $limit !== null ? ActivityLog::STATUS_DENIED : $status, $connection->user, [
                 'mcp_grant_id' => $connection->grant->id,
                 'client_name' => $connection->clientName,
                 'method' => $request->method,
@@ -157,7 +158,7 @@ class ServerAvatarServer extends Server
                 'meta' => $request->method === 'initialize' ? [
                     'client_info' => Redactor::redact($params['clientInfo'] ?? null),
                     'protocol_version' => $params['protocolVersion'] ?? null,
-                ] : $listed ?? $this->requested($request),
+                ] : $listed ?? $this->requested($request) ?? ($limit !== null ? ['reason' => 'usage_limit', 'limit' => $limit] : null),
                 'error' => $error,
                 'duration_ms' => (int) round((hrtime(true) - $started) / 1_000_000),
             ]);

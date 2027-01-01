@@ -42,6 +42,23 @@ A connection is one `mcp_grants` row per user and OAuth client. **Deleting the r
 
 Discovery URLs are built from the request, and the request's host must be the one in `APP_URL` (anything else is refused with 400, so a forged `X-Forwarded-Host` cannot poison them). Without `TRUSTED_PROXIES` they come out as `http://` behind a TLS-terminating proxy, and clients such as claude.ai fail to connect. Set `APP_URL` and `TRUSTED_PROXIES` as described in the [README](../README.md).
 
+## Usage limits
+
+An AI client can get stuck in a loop. These limits keep it from using up the user's ServerAvatar request allowance or from making change after change:
+
+| Setting | Default | What it limits |
+| --- | --- | --- |
+| `MCP_CONNECTION_REQUESTS_PER_MINUTE` | 60 | Requests sent to ServerAvatar by one connection, per minute |
+| `MCP_USER_REQUESTS_PER_MINUTE` | 100 | The same for all connections of one user together |
+| `MCP_CHANGES_PER_HOUR` | 20 | Calls of the 8 tools that change something, per user and hour, whether or not they succeed |
+| `MCP_RATE_LIMIT` | 120 | Messages on `/mcp` per user and minute, whatever they are. An outer limit: it answers HTTP 429 and is not in the activity log |
+
+- One tool call can send several requests, and a retry counts as one more.
+- The first three are checked before a tool starts. A tool that has started always finishes, and calls made at the same moment can all pass the check, so a count can end a little above its limit.
+- The AI gets a normal tool error: which limit, that nothing was sent, and how long to wait, or for changes to stop and ask the user. The activity log shows the call as "denied" with the limit.
+- `0` turns one of the first three off. They apply to the whole installation, and reconnecting a client does not reset the limits that count per user.
+- ServerAvatar has limits of its own (150 and 479 requests per minute were seen, depending on the request). Keep the user limit below them.
+
 ## Settings
 
-`MCP_REDIRECT_DOMAINS`, `MCP_CUSTOM_SCHEMES`, `MCP_ALLOWED_ORIGINS`, `OAUTH_ACCESS_TOKEN_MINUTES`, `OAUTH_REFRESH_TOKEN_DAYS`, `MCP_RATE_LIMIT` and `OAUTH_REGISTER_RATE_LIMIT`. See `.env.example`.
+`MCP_REDIRECT_DOMAINS`, `MCP_CUSTOM_SCHEMES`, `MCP_ALLOWED_ORIGINS`, `OAUTH_ACCESS_TOKEN_MINUTES`, `OAUTH_REFRESH_TOKEN_DAYS`, `MCP_RATE_LIMIT`, `OAUTH_REGISTER_RATE_LIMIT`, `MCP_CONNECTION_REQUESTS_PER_MINUTE`, `MCP_USER_REQUESTS_PER_MINUTE` and `MCP_CHANGES_PER_HOUR`. See `.env.example`.
