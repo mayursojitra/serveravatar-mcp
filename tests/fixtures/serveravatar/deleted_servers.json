@@ -1,0 +1,11 @@
+{
+    "servers": [
+        {
+            "id": 7901,
+            "name": "old-web-1",
+            "ip": "203.0.113.50",
+            "deleted_at": "2026-11-19T00:00:00.000000Z",
+            "ssh_password": "fake-deleted-server-value"
+        }
+    ]
+}

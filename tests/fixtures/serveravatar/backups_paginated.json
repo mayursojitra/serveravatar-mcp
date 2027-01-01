@@ -1,0 +1,39 @@
+{
+    "current_page": 1,
+    "data": [
+        {
+            "id": 7921,
+            "backup_config_id": 7922,
+            "organization_id": 7001,
+            "server_id": null,
+            "cloud_storage_provider_id": 71,
+            "application_id": 7005,
+            "database_id": 2002,
+            "backup_hash": "fake-backup-hash",
+            "application_extension": ".tar.gz",
+            "database_extension": ".sql.gz",
+            "price": 0,
+            "application_size": 73.81,
+            "database_size": 0.13,
+            "total_application_size": 337.07,
+            "total_database_size": 10,
+            "status": "Completed",
+            "application_file_id": "fake-cloud-file-id",
+            "database_file_id": null,
+            "application_available_in_cloudstorage": 1,
+            "database_available_in_cloudstorage": 1,
+            "expires_at": "2027-01-18 11:12:22",
+            "created_at": "2027-01-01 11:12:22",
+            "updated_at": "2027-01-01 11:12:46",
+            "deleted_at": null,
+            "provider": "gdrive",
+            "totalSize": 73.94,
+            "database": {"id": 2002, "server_id": 7002, "name": "shop_db"},
+            "application": {"id": 7005, "system_user_id": 42, "name": "shop"},
+            "backup_configuration": {"id": 7922, "name": "nightly"}
+        }
+    ],
+    "last_page": 3,
+    "per_page": 10,
+    "total": 21
+}

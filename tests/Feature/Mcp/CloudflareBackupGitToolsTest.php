@@ -146,6 +146,77 @@ it('refuses a message-only answer from the provider list as an error', function 
     expect(toolError(callTool(connectedAccess(), 'list_backup_storage_providers', ['organization_id' => 7001])))->toContain('You cannot perform this action.');
 });
 
+// ---------------------------------------------------------------- list_archived_backups and list_backups
+
+it('lists the deleted servers and says how to go on', function () {
+    Http::fake(['*/backups/deleted-server' => Http::response(fixture('deleted_servers'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001]));
+
+    expect($data['deleted_servers'])->toBe([['id' => 7901, 'name' => 'old-web-1', 'ip' => '203.0.113.50', 'deleted_at' => '2026-11-19T00:00:00.000000Z']])
+        ->and($data['total'])->toBe(1)->and($data['truncated'])->toBeFalse()->and($data['next'])->toContain('"type"');
+    Http::assertSentCount(1);
+});
+
+it('lists the archived backups of one kind, a page at a time, without the hash, the file ids or the price', function (string $type) {
+    Http::fake(['*/backups/archive/*' => Http::response(fixture('archived_backups_paginated'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001, 'type' => $type]));
+
+    expect($data['type'])->toBe($type)->and($data['next_page'])->toBe(2)->and($data['total'])->toBe(10)
+        ->and($data['items'])->toBe([[
+            'id' => 7911, 'status' => 'Completed', 'application_id' => 7913, 'application_name' => 'oldshop', 'primary_domain' => 'oldshop.example.test',
+            'database_id' => 7914, 'database_name' => 'oldshop_db', 'provider' => 'Google Drive', 'application_size' => 0, 'database_size' => 0,
+            'total_application_size' => 505.28, 'total_database_size' => 0, 'application_file_in_cloud_storage' => true, 'database_file_in_cloud_storage' => false,
+            'created_at' => '2026-11-15 20:48:39', 'expires_at' => null,
+        ]]);
+    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), "/organizations/7001/backups/archive/{$type}?") && str_contains($r->url(), 'page=1'));
+})->with(['application', 'database', 'filesystem']);
+
+it('asks for the page it was given', function () {
+    Http::fake(['*' => Http::response(['current_page' => 2] + fixture('archived_backups_paginated'))]);
+
+    expect(toolData(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001, 'type' => 'database', 'page' => 2]))['next_page'])->toBeNull();
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'page=2'));
+});
+
+it('refuses an unknown archive type before anything is sent', function (string $type) {
+    Http::fake();
+
+    expect(toolError(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001, 'type' => $type])))->not->toBe('');
+    Http::assertNothingSent();
+})->with(['everything', '../restore', 'application/1']);
+
+it('shows a refusal of the archive instead of an empty list', function (array $arguments) {
+    Http::fake(['*' => Http::response(['message' => 'You cannot perform this action.'])]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001] + $arguments)))->toContain('You cannot perform this action.');
+})->with(['deleted servers' => [[]], 'archived backups' => [['type' => 'application']]]);
+
+it('says when the role may not see archived backups', function () {
+    Http::fake(['*' => Http::response(fixture('error_forbidden'), 403)]);
+
+    expect(toolError(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001])))->toContain('does not have permission');
+});
+
+it('caps a long list of deleted servers and gives the total', function () {
+    Http::fake(['*' => Http::response(['servers' => array_map(fn (int $i) => ['id' => $i, 'name' => "old-{$i}"], range(1, 250))])]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_archived_backups', ['organization_id' => 7001]));
+
+    expect($data['deleted_servers'])->toHaveCount(200)->and($data['total'])->toBe(250)->and($data['truncated'])->toBeTrue();
+});
+
+it('reads the documented page of current backups, with the names and the next page', function () {
+    Http::fake(['*/backups*' => Http::response(fixture('backups_paginated'))]);
+
+    $data = toolData(callTool(connectedAccess(), 'list_backups', ['organization_id' => 7001]));
+
+    expect($data['next_page'])->toBe(2)->and($data['total'])->toBe(21)
+        ->and($data['items'][0])->toMatchArray(['id' => 7921, 'status' => 'Completed', 'application_name' => 'shop', 'database_name' => 'shop_db', 'configuration_name' => 'nightly', 'expires_at' => '2027-01-18 11:12:22']);
+    expect(json_encode($data))->not->toContain('fake-backup-hash')->not->toContain('fake-cloud-file-id');
+});
+
 // ---------------------------------------------------------------- get_backup_presets
 
 it('shows only the schedule and retention choices', function () {
