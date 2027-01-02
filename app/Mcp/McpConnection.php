@@ -14,6 +14,9 @@ use App\Services\ServerAvatar\Exceptions\NoToken;
  */
 final class McpConnection
 {
+    /** The usage limit that stopped this request, for the activity log. Null when none did. */
+    public ?string $limitReached = null;
+
     private ?Client $serverAvatar = null;
 
     public function __construct(
@@ -37,7 +40,7 @@ final class McpConnection
                 throw new NoToken('No ServerAvatar token is saved for this user. Save one on the ServerAvatar token page in the web app; this connection will then work again.');
             }
 
-            $this->serverAvatar = new Client($token->revealToken());
+            $this->serverAvatar = new Client($token->revealToken(), onRequest: fn () => app(UsageLimits::class)->countRequest($this));
         }
 
         return $this->serverAvatar;

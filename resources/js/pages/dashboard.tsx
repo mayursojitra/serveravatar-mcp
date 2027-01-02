@@ -39,7 +39,7 @@ function UsageCards({ usage, label }: { usage: Usage; label: string }) {
                     <CardTitle className="text-3xl">{usage.failed_24h + usage.denied_24h}</CardTitle>
                 </CardHeader>
                 <CardContent className="text-muted-foreground text-sm">
-                    {usage.failed_24h} failed, {usage.denied_24h} above the connection&apos;s permission level.
+                    {usage.failed_24h} failed, {usage.denied_24h} refused by the permission level or a usage limit.
                 </CardContent>
             </Card>
             <Card>

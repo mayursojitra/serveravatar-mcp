@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Enums\PermissionLevel;
 use App\Mcp\McpConnection;
+use App\Mcp\UsageLimits;
 use App\Services\ServerAvatar\Client;
 use App\Services\ServerAvatar\Exceptions\AuthenticationFailed;
 use App\Services\ServerAvatar\Exceptions\ServerAvatarException;
@@ -32,12 +33,26 @@ abstract class ServerAvatarTool extends LeveledTool
     }
 
     /**
-     * Run a call against ServerAvatar with this connection's token and return its result as JSON.
+     * Run a call against ServerAvatar with this connection's token and return its result as JSON. The usage
+     * limits are checked here, once, before anything is sent.
      *
      * @param  callable(Client): array<string, mixed>  $call
      */
     protected function call(McpConnection $connection, callable $call): ResponseFactory|Response
     {
+        $limits = app(UsageLimits::class);
+        $changes = $this->requiredLevel() !== PermissionLevel::Read;
+
+        if ($refusal = $limits->refusal($connection, $changes)) {
+            $connection->limitReached = $refusal['limit'];
+
+            return Response::error($refusal['message']);
+        }
+
+        if ($changes) {
+            $limits->countChange($connection);
+        }
+
         try {
             return $this->respond($call($connection->serverAvatar()));
         } catch (AuthenticationFailed $e) {

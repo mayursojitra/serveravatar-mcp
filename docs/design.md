@@ -47,7 +47,7 @@ A self-hostable, multi-user web app that exposes a **curated set of ServerAvatar
 - FR-13 50 tools (and a `ping`) with JSON schemas, clear descriptions and the right MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`).
 - FR-13a Four prompts (`config('serveravatar.mcp_prompts')`) and one resource, `serveravatar://guide` (the companion skill without its front matter). They are static text: they never call ServerAvatar, prompts name read tools only, and both are the same at every level.
 - FR-14 Tools return trimmed, model-friendly results: only useful fields, pagination handled, large payloads (logs) capped.
-- FR-15 ServerAvatar errors and rate limits become clear tool errors. Retry with backoff on 429, and on 5xx or connection errors for GET only.
+- FR-15 ServerAvatar errors and rate limits become clear tool errors. Retry with backoff on 429, and on 5xx or connection errors for GET only. Requests to ServerAvatar are limited per connection and per user, and changes per user; the AI gets a message it can act on, and the activity log records the refusal (see [oauth.md](oauth.md#usage-limits)).
 - FR-16 Tools that need an organization id accept it as a parameter, and `list_organizations` is the entry point.
 
 ### Audit and operations

@@ -45,9 +45,11 @@ final class Client
     /** A folder with more entries than this is counted, not listed in full. */
     private const FILE_LIST_LIMIT = 300;
 
+    /** @param  (\Closure(): mixed)|null  $onRequest  called before every request that is sent, retries included */
     public function __construct(
         private readonly string $token,
         private readonly ?string $baseUrl = null,
+        private readonly ?\Closure $onRequest = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -1133,6 +1135,10 @@ final class Client
 
         for ($attempt = 0; ; $attempt++) {
             $canRetry = $attempt < $maxRetries;
+
+            if ($this->onRequest !== null) {
+                ($this->onRequest)();
+            }
 
             try {
                 $response = $this->request($timeout)->send($method, $path, $options);

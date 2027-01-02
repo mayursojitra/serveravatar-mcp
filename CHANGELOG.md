@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Usage limits for connected AI clients**, so that a client stuck in a loop cannot use up your ServerAvatar request allowance or make change after change. By default a connection may send 60 requests a minute to ServerAvatar, all connections of a user together 100, and a user may make 20 changes an hour (calls of the tools that change something, also failed ones). The AI gets a clear message instead of a bare error, and the activity log shows the refusal as "denied". **These limits are on after an upgrade.** Change them with `MCP_CONNECTION_REQUESTS_PER_MINUTE`, `MCP_USER_REQUESTS_PER_MINUTE` and `MCP_CHANGES_PER_HOUR` in `.env` (`0` turns one off); see [docs/oauth.md](docs/oauth.md#usage-limits).
+- **Docker: limits can be set in `.env`.** `docker-compose.yml` now passes the three new settings and `MCP_RATE_LIMIT`, which it did not pass before. If you use the published image, download the new `docker-compose.yml` to change them; without it the defaults apply.
+
 ## 1.3.0
 
 A feature release: two new read-only tools (50 tools in all, 42 of them read-only) and a paging fix in `list_backups`. Nothing that changes things was added. **Neither new tool has returned real data from a live account yet**, and the paging fix is tested only against ServerAvatar's documented answer; the notes below say what was tried. There is no new database migration if you come from 1.1.0 or later; if you come from 1.0.x, read the 1.1.0 notes below and take a database backup first. To upgrade the Docker image, set `SERVERAVATAR_IMAGE` in `.env` to `:1.3` or `:1.3.0` and run `docker compose pull && docker compose up -d`; an image pinned to `:1.2` does not move to 1.3 by itself. If you installed from source, check out `v1.3.0` and follow the update steps in [docs/self-hosting.md](docs/self-hosting.md). Existing accounts and saved ServerAvatar tokens keep working.
